@@ -13,7 +13,7 @@
     * { box-sizing: border-box; }
     body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.45; }
     header { background: linear-gradient(135deg, #0f766e, #134e4a); color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 20; }
-    header .wrap { max-width: 1180px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    header .wrap { max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
     header h1 { margin: 0; font-size: 1.05rem; }
     header p { margin: 2px 0 0; font-size: .8rem; opacity: .9; }
     .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -21,10 +21,10 @@
     button { cursor: pointer; font-weight: 600; }
     button.primary { background: var(--brand); color: #fff; border-color: var(--brand); }
     button.ghost { background: rgba(255,255,255,.15); color: #fff; border-color: rgba(255,255,255,.35); }
-    main { max-width: 1180px; margin: 16px auto 40px; padding: 0 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; }
+    main { max-width: 1240px; margin: 16px auto 40px; padding: 0 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; }
     .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
-    .card h2 { margin: 0 0 10px; font-size: .98rem; display: flex; justify-content: space-between; align-items: center; }
-    .badge { font-size: .75rem; padding: 3px 8px; border-radius: 999px; background: #e6f4f1; color: var(--brand-dark); font-weight: 700; }
+    .card h2 { margin: 0 0 10px; font-size: .98rem; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .badge { font-size: .74rem; padding: 3px 8px; border-radius: 999px; background: #e6f4f1; color: var(--brand-dark); font-weight: 700; white-space: nowrap; }
     .diag { background: #0f172a; color: #e2e8f0; border-radius: 10px; padding: 10px; font-family: ui-monospace, monospace; font-size: .75rem; margin-bottom: 10px; }
     .diag-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 6px; }
     .diag-box { background: rgba(255,255,255,.08); padding: 6px; border-radius: 6px; }
@@ -35,9 +35,15 @@
     label { display: block; font-size: .78rem; color: var(--muted); margin-bottom: 3px; }
     .kpi-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
     .kpi { border: 1px solid var(--line); border-radius: 8px; padding: 8px; text-align: center; }
-    .kpi strong { display: block; font-size: 1.15rem; }
-    .viz-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .kpi strong { display: block; font-size: 1.05rem; }
+    .kpi span { font-size: .74rem; color: var(--muted); }
+    .viz-grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    .viz-box label { font-weight: 600; color: var(--ink); margin-bottom: 5px; }
     svg { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: #fcfdfd; }
+    .cls-box { border: 1px solid var(--line); background: #f8fafc; border-radius: 10px; padding: 10px 12px; margin-top: 10px; }
+    .cls-title { font-weight: 800; font-size: .95rem; color: var(--brand-dark); }
+    .cls-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .pill { font-size: .74rem; padding: 3px 8px; border-radius: 6px; background: #e2e8f0; color: #0f172a; font-weight: 600; }
     .table-wrap { max-height: 340px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
     table { width: 100%; border-collapse: collapse; font-size: .82rem; }
     th, td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; }
@@ -45,6 +51,11 @@
     td input { width: 74px; padding: 4px 6px; }
     .ok { color: var(--ok); font-weight: 700; } .warn { color: var(--warn); font-weight: 700; } .bad { color: var(--bad); font-weight: 700; }
     .note { font-size: .78rem; color: var(--muted); margin-top: 6px; }
+    @media print {
+      header, .no-print { display: none !important; }
+      main { grid-template-columns: 1fr; margin: 0; }
+      .card { break-inside: avoid; }
+    }
   </style>
 </head>
 <body>
@@ -52,10 +63,11 @@
     <div class="wrap">
       <div>
         <h1>FISIOTERAPI.KRI — Scoliometer Sweep C7–L5</h1>
-        <p>Landscape-ready sensor fallback + visualisasi kurva &amp; rotasi skematik</p>
+        <p>Sensor real-time • Anatomi Superior, Anterior &amp; Posterior • Klasifikasi Kurva / ALS</p>
       </div>
-      <div class="btn-row">
+      <div class="btn-row no-print">
         <button class="ghost" type="button" onclick="loadSampleS()">Contoh Kurva S</button>
+        <button class="ghost" type="button" onclick="loadSampleTL()">Contoh Torakolumbal</button>
         <button class="ghost" type="button" onclick="window.print()">Cetak / PDF</button>
       </div>
     </div>
@@ -73,7 +85,7 @@
         <div>raw: <span id="dRaw">ax=0.00 ay=0.00 az=0.00 β=0.0 γ=0.0</span> | <span id="dRate">0 Hz</span></div>
       </div>
 
-      <div class="controls">
+      <div class="controls no-print">
         <button class="primary" type="button" onclick="enableSensors()">Aktifkan Sensor HP</button>
         <button type="button" onclick="tareZero()">Kalibrasi 0° (Tare)</button>
         <div>
@@ -113,7 +125,7 @@
       </div>
 
       <h2 style="margin-top:14px;">2. Sweep C7 → L5 (18 Ruas) <span class="badge" id="sweepRuas">C7</span></h2>
-      <div class="controls">
+      <div class="controls no-print">
         <div>
           <label for="sweepSec">Durasi Auto-Sweep</label>
           <select id="sweepSec">
@@ -129,28 +141,39 @@
       </div>
     </section>
 
-    <section class="card">
-      <h2>3. Visualisasi Kurva &amp; Rotasi <span class="badge" id="bunnellBadge">Normal</span></h2>
+    <section class="card" style="grid-column: span 2;">
+      <h2>3. Visualisasi Anatomi Multi-Sudut &amp; Klasifikasi <span class="badge" id="bunnellBadge">Normal</span></h2>
       <div class="kpi-row">
         <div class="kpi"><strong id="kpiPeak">0.0°</strong><span>Peak ATR</span></div>
         <div class="kpi"><strong id="kpiThor">-</strong><span>Apex Torakal</span></div>
         <div class="kpi"><strong id="kpiLumb">-</strong><span>Apex Lumbal</span></div>
       </div>
-      <div class="viz-grid">
-        <div>
-          <label>Kurva Koronal Skematik (C7–L5)</label>
-          <svg id="svgCoronal" viewBox="0 0 220 380"></svg>
+
+      <div class="viz-grid-3">
+        <div class="viz-box">
+          <label>Dari Atas Kepala (Superior / Aksial)</label>
+          <svg id="svgSuperior" viewBox="0 0 260 280"></svg>
         </div>
-        <div>
-          <label>Profil ATR &amp; Potongan Aksial</label>
-          <svg id="svgProfile" viewBox="0 0 220 220"></svg>
-          <svg id="svgAxial" viewBox="0 0 220 154" style="margin-top:6px;"></svg>
+        <div class="viz-box">
+          <label>Dari Depan Badan (Anterior + Rib Cage)</label>
+          <svg id="svgAnterior" viewBox="0 0 260 390"></svg>
         </div>
+        <div class="viz-box">
+          <label>Kurva Koronal &amp; Profil ATR (C7–L5)</label>
+          <svg id="svgCoronal" viewBox="0 0 260 280"></svg>
+          <svg id="svgProfile" viewBox="0 0 260 104" style="margin-top:6px;"></svg>
+        </div>
+      </div>
+
+      <div class="cls-box" id="clsBox">
+        <div class="cls-title" id="clsTitle">Pola: Netral / Belum Ada Deviasi Signifikan</div>
+        <div id="clsDesc" class="note">Masukkan data ATR C7–L5 atau tekan Contoh Kurva S untuk melihat estimasi klasifikasi kurva &amp; ALS.</div>
+        <div class="cls-meta" id="clsPills"></div>
       </div>
     </section>
 
     <section class="card" style="grid-column: 1 / -1;">
-      <h2>4. Tabel ATR per Ruas (C7–L5)</h2>
+      <h2>4. Tabel ATR per Ruas (C7–L5) — Klik baris untuk fokus pandangan atas kepala</h2>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Ruas</th><th>Regio</th><th>ATR (°)</th><th>Arah</th><th>Skrining</th></tr></thead>
@@ -168,7 +191,7 @@
       ['L3','Lumbal'],['L4','Lumbal'],['L5','Lumbal']
     ];
     let values = Array(LEVELS.length).fill(0);
-    let activeIdx = 0, selectedAxialIdx = 7;
+    let activeIdx = 0, selectedAxialIdx = 6;
     let filteredAngle = 0, rawAngle = 0, tareOffset = 0, invertSign = false;
     let motionCount = 0, orientCount = 0, lastRateTs = performance.now(), rateFrames = 0;
     let sweepTimer = null, sweepStart = 0, listenersBound = false;
@@ -187,7 +210,7 @@
     function updateReadout(deg) {
       const [cat, cls] = category(deg);
       liveDeg.textContent = `${deg >= 0 ? '+' : ''}${deg.toFixed(1)}°`;
-      liveDir.innerHTML = `<span class="${cls}">${directionText(deg)} • ${cat}</span>`;
+      liveDir.innerHTML = `<span class="${cls}">${directionText(deg)} •${cat}</span>`;
     }
     function getScreenAngle() {
       const ang = screen.orientation?.angle ?? window.orientation ?? 0;
@@ -208,36 +231,10 @@
       filteredAngle = filteredAngle + alpha * (rawAngle - filteredAngle);
       const tared = filteredAngle - tareOffset;
       updateReadout(tared);
-      drawAxial(tared);
+      drawSuperior(tared);
       rateFrames++;
       const now = performance.now();
-      if (now - lastRateTs >= 1000) { dRate.textContent = `${rateFrames} Hz`; rateFrames = 0; lastRateTs = now; }
-    }
-    function tareZero() { tareOffset = filteredAngle; updateReadout(0); }
-    function resetTare() { tareOffset = 0; filteredAngle = rawAngle; updateReadout(filteredAngle); }
-    function toggleInvert() { invertSign = !invertSign; invLabel.textContent = invertSign ? 'ON' : 'OFF'; }
-    function setMode() {
-      const isSim = modeSelect.value === 'sim';
-      simWrap.style.display = isSim ? 'block' : 'none';
-      if (isSim) onSimInput(simSlider.value);
-    }
-    function onSimInput(val) {
-      const num = parseFloat(val) || 0;
-      simVal.textContent = `${num >= 0 ? '+' : ''}${num.toFixed(1)}°`;
-      filteredAngle = num; tareOffset = 0;
-      updateReadout(num); drawAxial(num);
-    }
-
-    function bindEventSensors() {
-      if (listenersBound) return;
-      listenersBound = true;
-      window.addEventListener('devicemotion', (e) => {
-        const g = e.accelerationIncludingGravity;
-        if (!g || (g.x == null && g.y == null && g.z == null)) return;
-        lastG = { x: g.x || 0, y: g.y || 0, z: g.z || 0 };
-        motionCount++; dMotion.textContent = motionCount;
-        sensorStatus.textContent = 'Aktif (Motion)';
-        dRaw.textContent = `ax=${lastG.x.toFixed(2)} ay=${lastG.y.toFixed(2)} az=${lastG.z.toFixed(2)} β=${lastO.beta.toFixed(1)} γ=${lastO.gamma.toFixed(1)}`;
+      if (now - lastRateTs >= 1000) { dRate.textContent = `${rateFrames} Hz`; rateFrames = 0; lastRateTs = now; } } function tareZero() { tareOffset = filteredAngle; updateReadout(0); } function resetTare() { tareOffset = 0; filteredAngle = rawAngle; updateReadout(filteredAngle); } function toggleInvert() { invertSign = !invertSign; invLabel.textContent = invertSign ? 'ON' : 'OFF'; } function setMode() { const isSim = modeSelect.value === 'sim'; simWrap.style.display = isSim ? 'block' : 'none'; if (isSim) onSimInput(simSlider.value); } function onSimInput(val) { const num = parseFloat(val) \vert{}\vert{} 0; simVal.textContent = `${num >= 0 ? '+' : ''}${num.toFixed(1)}°`; filteredAngle = num; tareOffset = 0; updateReadout(num); drawSuperior(num); }  function bindEventSensors() { if (listenersBound) return; listenersBound = true; window.addEventListener('devicemotion', (e) => { const g = e.accelerationIncludingGravity; if (!g \vert{}\vert{} (g.x == null && g.y == null && g.z == null)) return; lastG = { x: g.x \vert{}\vert{} 0, y: g.y \vert{}\vert{} 0, z: g.z \vert{}\vert{} 0 }; motionCount++; dMotion.textContent = motionCount; sensorStatus.textContent = 'Aktif (Motion)'; dRaw.textContent = `ax=${lastG.x.toFixed(2)} ay=${lastG.y.toFixed(2)} az=${lastG.z.toFixed(2)} β=${lastO.beta.toFixed(1)} γ=${lastO.gamma.toFixed(1)}`;
         if (modeSelect.value === 'sensor' && axisSelect.value !== 'beta' && axisSelect.value !== 'gamma') {
           pushAngle(computeAccelAngle(lastG.x, lastG.y, lastG.z));
         }
@@ -248,33 +245,7 @@
         lastO = { beta: e.beta || 0, gamma: e.gamma || 0 };
         orientCount++; dOrient.textContent = orientCount;
         if (motionCount === 0) sensorStatus.textContent = 'Aktif (Orient)';
-        dRaw.textContent = `ax=${lastG.x.toFixed(2)} ay=${lastG.y.toFixed(2)} az=${lastG.z.toFixed(2)} β=${lastO.beta.toFixed(1)} γ=${lastO.gamma.toFixed(1)}`;
-        if (modeSelect.value === 'sensor' && (motionCount === 0 || axisSelect.value === 'beta' || axisSelect.value === 'gamma')) {
-          const deg = axisSelect.value === 'beta' ? lastO.beta : lastO.gamma;
-          pushAngle(deg);
-        }
-      }, { passive: true });
-    }
-
-    async function enableSensors() {
-      modeSelect.value = 'sensor'; setMode();
-      sensorStatus.textContent = 'Meminta izin...';
-      try {
-        if (typeof DeviceMotionEvent?.requestPermission === 'function') await DeviceMotionEvent.requestPermission();
-      } catch (_) {}
-      try {
-        if (typeof DeviceOrientationEvent?.requestPermission === 'function') await DeviceOrientationEvent.requestPermission();
-      } catch (_) {}
-      bindEventSensors();
-
-      if ('GravitySensor' in window) {
-        try {
-          const gs = new GravitySensor({ frequency: 30 });
-          gs.addEventListener('reading', () => {
-            lastG = { x: gs.x || 0, y: gs.y || 0, z: gs.z || 0 };
-            dGeneric.textContent = 'OK';
-            sensorStatus.textContent = 'Aktif (Generic)';
-            dRaw.textContent = `ax=${lastG.x.toFixed(2)} ay=${lastG.y.toFixed(2)} az=${lastG.z.toFixed(2)}`;
+        dRaw.textContent = `ax=${lastG.x.toFixed(2)} ay=${lastG.y.toFixed(2)} az=${lastG.z.toFixed(2)} β=${lastO.beta.toFixed(1)} γ=${lastO.gamma.toFixed(1)}`; if (modeSelect.value === 'sensor' && (motionCount === 0 \vert{}\vert{} axisSelect.value === 'beta' \vert{}\vert{} axisSelect.value === 'gamma')) { pushAngle(axisSelect.value === 'beta' ? lastO.beta : lastO.gamma); } }, { passive: true }); }  async function enableSensors() { modeSelect.value = 'sensor'; setMode(); sensorStatus.textContent = 'Meminta izin...'; try { if (typeof DeviceMotionEvent?.requestPermission === 'function') await DeviceMotionEvent.requestPermission(); } catch (_) {} try { if (typeof DeviceOrientationEvent?.requestPermission === 'function') await DeviceOrientationEvent.requestPermission(); } catch (_) {} bindEventSensors(); if ('GravitySensor' in window) { try { const gs = new GravitySensor({ frequency: 30 }); gs.addEventListener('reading', () => { lastG = { x: gs.x \vert{}\vert{} 0, y: gs.y \vert{}\vert{} 0, z: gs.z \vert{}\vert{} 0 }; dGeneric.textContent = 'OK'; sensorStatus.textContent = 'Aktif (Generic)'; dRaw.textContent = `ax=${lastG.x.toFixed(2)} ay=${lastG.y.toFixed(2)} az=${lastG.z.toFixed(2)}`;
             if (modeSelect.value === 'sensor' && axisSelect.value !== 'beta' && axisSelect.value !== 'gamma') {
               pushAngle(computeAccelAngle(lastG.x, lastG.y, lastG.z));
             }
@@ -310,60 +281,101 @@
       values = [0.5,1,2,4,6.5,8.5,9.5,8,4.5,0.5,-2,-4,-6,-7.5,-7,-4.5,-2,-0.5];
       selectedAxialIdx = 6; renderAll();
     }
+    function loadSampleTL() {
+      values = [0,0.5,1,1.5,2,3,4.5,6.5,8.5,9.5,8.5,6.5,4,2,1,0.5,0,0];
+      selectedAxialIdx = 9; renderAll();
+    }
+
+    function classifyScoliosis(vals) {
+      const regPeak = (start, end) => {
+        let best = { idx: start, val: 0, code: LEVELS[start][0] };
+        for (let i = start; i <= end; i++) {
+          if (Math.abs(vals[i]) > Math.abs(best.val)) best = { idx: i, val: vals[i], code: LEVELS[i][0] };
+        }
+        return best;
+      };
+      const t = regPeak(1, 10);    // T1-T10
+      const tl = regPeak(10, 14);  // T10-L2
+      const l = regPeak(13, 17);   // L1-L5
+      const maxAbs = Math.max(...vals.map(Math.abs));
+
+      if (maxAbs < 5) {
+        return {
+          title: 'Pola: Netral / Skrining Normal (ATR < 5°)',
+          desc: 'Tidak ditemukan asimetri rotasi batang tubuh yang melewati ambang skrining Bunnell (≥5°).',
+          als: 'ALS-0 (Non-significant / Observasi)',
+          curveType: 'Balanced / Normal',
+          convexity: 'Netral'
+        };
+      }
+
+      const sig = [
+        { name: 'Thoracic', peak: t, thresh: 5 },
+        { name: 'Thoracolumbar', peak: tl, thresh: 5 },
+        { name: 'Lumbar', peak: l, thresh: 5 }
+      ].filter(x => Math.abs(x.peak.val) >= x.thresh);
+
+      const hasT = Math.abs(t.val) >= 5 && t.peak.idx <= 9;
+      const hasL = Math.abs(l.val) >= 5 && l.peak.idx >= 14;
+      const oppDir = hasT && hasL && Math.sign(t.val) !== 0 && Math.sign(t.val) === -Math.sign(l.val);
+
+      if (oppDir) {
+        const dirT = t.val > 0 ? 'Kanan' : 'Kiri';
+        const dirL = l.val > 0 ? 'Kanan' : 'Kiri';
+        return {
+          title: `Pola Kurva Ganda (Double Major / S-Curve): Torakal ${dirT} & Lumbal${dirL}`,
+          desc: `Terdeteksi dua puncak berlawanan arah (${t.code}${t.val > 0 ? '+' : ''}${t.val.toFixed(1)}° dan${l.code} ${l.val > 0 ? '+' : ''}${l.val.toFixed(1)}°).`,
+          als: 'ALS-D (Double Curve Pattern — Estimasi Skrining)',
+          curveType: 'Double Major / S-Curve',
+          convexity: `T:${dirT} / L:${dirL}`
+        };
+      }
+
+      const primary = sig.sort((a, b) => Math.abs(b.peak.val) - Math.abs(a.peak.val))[0] || { name: 'Thoracolumbar', peak: tl };
+      const dir = primary.peak.val >= 0 ? 'Kanan' : 'Kiri';
+      const alsMap = {
+        Thoracic: 'ALS-T (Thoracic Predominant)',
+        Thoracolumbar: 'ALS-TL (Thoracolumbar Predominant)',
+        Lumbar: 'ALS-L (Lumbar Predominant)'
+      };
+      return {
+        title: `Pola Kurva Tunggal ${primary.name} (${dir} ${primary.peak.val >= 0 ? '+' : ''}${primary.peak.val.toFixed(1)}°)`,
+        desc: `Puncak utama berada di ${primary.peak.code} (${primary.name}). Estimasi ini bersifat skrining/pemantauan—konfirmasi struktur vertebra & Lenke/PUMC tetap memerlukan radiografi AP/standing.`,
+        als: `${alsMap[primary.name]} (Estimasi Skrining)`, curveType: `Single ${primary.name}`,
+        convexity: dir
+      };
+    }
+
     function renderTable() {
       tableBody.innerHTML = LEVELS.map(([code, region], i) => {
         const v = values[i], [cat, cls] = category(v);
-        return `<tr onclick="selectedAxialIdx=${i};drawAxial(values[${i}]);" style="cursor:pointer;">
+        return `<tr onclick="selectedAxialIdx=${i};renderAll();" style="cursor:pointer;${i===selectedAxialIdx?'background:#ecfdf5;':''}">
           <td><strong>${code}</strong></td><td>${region}</td>
           <td><input type="number" step="0.5" min="-35" max="35" value="${v}" onchange="values[${i}]=parseFloat(this.value)||0;renderAll();" /></td>
           <td>${directionText(v)}</td><td class="${cls}">${cat}</td>
         </tr>`;
       }).join('');
     }
-    function drawAxial(deg) {
-      const rot = Math.max(-35, Math.min(35, deg * 2));
-      svgAxial.innerHTML = `
-        <line x1="20" y1="115" x2="200" y2="115" stroke="#cbd5e1" />
-        <g transform="translate(110,82) rotate(${rot})">
-          <path d="M -68 10 Q 0 -32 68 10" fill="none" stroke="#0f766e" stroke-width="5" stroke-linecap="round" />
-          <circle cx="0" cy="-12" r="7" fill="#134e4a" />
-        </g>
-        <text x="110" y="142" text-anchor="middle" font-size="11" fill="#334155">${LEVELS[selectedAxialIdx][0]} • ${deg >= 0 ? '+' : ''}${deg.toFixed(1)}°</text>
-      `;
-    }
-    function renderVisuals() {
-      const peak = Math.max(...values.map(v => Math.abs(v)));
-      kpiPeak.textContent = `${peak.toFixed(1)}°`;
-      const [bCat, bCls] = category(peak);
-      bunnellBadge.textContent = bCat; bunnellBadge.className = `badge ${bCls}`;
 
-      let thorMax = { code: '-', val: 0 }, lumbMax = { code: '-', val: 0 };
-      values.forEach((v, i) => {
-        const [code, reg] = LEVELS[i];
-        if (reg === 'Torakal' && Math.abs(v) >= Math.abs(thorMax.val)) thorMax = { code, val: v };
-        if (reg === 'Lumbal' && Math.abs(v) >= Math.abs(lumbMax.val)) lumbMax = { code, val: v };
-      });
-      kpiThor.textContent = thorMax.val ? `${thorMax.code} (${thorMax.val > 0 ? '+' : ''}${thorMax.val}°)` : '-';
-      kpiLumb.textContent = lumbMax.val ? `${lumbMax.code} (${lumbMax.val > 0 ? '+' : ''}${lumbMax.val}°)` : '-';
-
-      const pts = values.map((v, i) => [110 + Math.max(-65, Math.min(65, v * 5.5)), 22 + i * 19]);
-      svgCoronal.innerHTML = `
-        <line x1="110" y1="10" x2="110" y2="370" stroke="#cbd5e1" stroke-dasharray="4 4" />
-        <path d="${pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ')}" fill="none" stroke="#0f766e" stroke-width="4" stroke-linecap="round" />
-        ${pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="${i === selectedAxialIdx ? 6 : 3.5}" fill="${Math.abs(values[i]) >= 7 ? '#b91c1c' : Math.abs(values[i]) >= 5 ? '#b45309' : '#0f766e'}" /><text x="8" y="${p[1] + 3}" font-size="9" fill="#475569">${LEVELS[i][0]}</text>`).join('')}
-      `;
-      svgProfile.innerHTML = `
-        <line x1="110" y1="6" x2="110" y2="214" stroke="#94a3b8" />
-        ${values.map((v, i) => {
-          const y = 12 + i * 11.2, w = Math.min(85, Math.abs(v) * 6), x = v >= 0 ? 110 : 110 - w;
-          const fill = Math.abs(v) >= 7 ? '#dc2626' : Math.abs(v) >= 5 ? '#d97706' : '#0d9488';
-          return `<rect x="${x}" y="${y}" width="${w}" height="7" rx="2" fill="${fill}" />`;
-        }).join('')}
-      `;
-      drawAxial(values[selectedAxialIdx] || 0);
-    }
-    function renderAll() { renderTable(); renderVisuals(); }
-    renderAll();
-  </script>
-</body>
-</html>
+    function drawSuperior(deg) {
+      const rot = Math.max(-35, Math.min(35, deg * 2.2));
+      const ribBulgeR = Math.max(0, Math.min(28, deg * 1.8));
+      const ribBulgeL = Math.max(0, Math.min(28, -deg * 1.8));
+      const code = LEVELS[selectedAxialIdx][0];
+      svgSuperior.innerHTML = `
+        <line x1="130" y1="14" x2="130" y2="266" stroke="#cbd5e1" stroke-dasharray="4 4" />
+        <text x="130" y="24" text-anchor="middle" font-size="10" fill="#64748b">ANTERIOR (STERNUM)</text>
+        <text x="130" y="274" text-anchor="middle" font-size="10" fill="#64748b">POSTERIOR (C7–L5)</text>
+        <g transform="translate(130,142) rotate(${rot})">
+          <!-- Rib cage / thoracic cross-section with asymmetric rib hump -->
+          <path d="M 0 -76 C 68 -74, ${94 + ribBulgeR} -22,${82 + ribBulgeR} 34 C 70 72, 34 80, 0 78 C -34 80, -70 72, ${-82 - ribBulgeL} 34 C${-94 - ribBulgeL} -22, -68 -74, 0 -76 Z"
+                fill="#e6f4f1" stroke="#0f766e" stroke-width="3" />
+          <!-- Inner rib arcs -->
+          <path d="M -54 -34 Q 0 -58 54 -34" fill="none" stroke="#5eead4" stroke-width="2" />
+          <path d="M -62 12 Q 0 -10 62 12" fill="none" stroke="#5eead4" stroke-width="2" />
+          <!-- Sternum -->
+          <rect x="-7" y="-82" width="14" height="18" rx="3" fill="#94a3b8" />
+          <!-- Vertebral body + spinous process -->
+          <circle cx="0" cy="54" r="14" fill="#134e4a" />
+          <line x1="0" y1="68" x2="0" y2="88" stroke="#0f172a" stroke-width="4" stroke-linecap="round" />
+        </g
