@@ -1,0 +1,2508 @@
+<!DOCTYPE html>
+<html lang="id"><head><base href="https://1864863586-atari-embeds.googleusercontent.com/embeds/e9f004d2045d8d685e0d30ff495060e5/inner-frame-minified.html?jsh=m%3B%2F_%2Fscs%2Fabc-static%2F_%2Fjs%2Fk%3Dgapi.lb.id.g9EKlHz1n6w.O%2Fd%3D1%2Frs%3DAHpOoo-O4QlnmZapiIcMxZmpzfes10A21Q%2Fm%3D__features__" target="_blank">
+      <script>
+        (function() {
+          if (window.__atariInitRender) {
+            window.__atariInitRender(false);
+            return;
+          }
+          var isLiquid = false;
+          var guardsInstalled = false;
+          var LOCAL_DOWNLOAD_URL_RE = /^(?:blob|data):/i;
+          var PROTOCOL_RELATIVE_RE = /^[\/\\]{2}/;
+          var FORBIDDEN_TAG_RE = /^(?:iframe|frame|object|embed)$/i;
+          var XLINK_NS = 'http://www.w3.org/1999/xlink';
+          var origPreventDefault = Event.prototype.preventDefault;
+          var origStopPropagation = Event.prototype.stopPropagation;
+          var origStopImmediatePropagation =
+              Event.prototype.stopImmediatePropagation;
+          var origAddEventListener = EventTarget.prototype.addEventListener;
+          var origRemoveEventListener =
+              EventTarget.prototype.removeEventListener;
+          var origWindowStop = window.stop ? window.stop.bind(window) : null;
+          var origElementRemove = Element.prototype.remove;
+          var origGetAttribute = Element.prototype.getAttribute;
+          var origGetAttributeNS = Element.prototype.getAttributeNS;
+          var origHasAttribute = Element.prototype.hasAttribute;
+          var origHasAttributeNS = Element.prototype.hasAttributeNS;
+          var origSetAttribute = Element.prototype.setAttribute;
+          var origSetAttributeNS = Element.prototype.setAttributeNS;
+          var origSetAttributeNode = Element.prototype.setAttributeNode;
+          var origSetAttributeNodeNS = Element.prototype.setAttributeNodeNS;
+          var origRemoveAttribute = Element.prototype.removeAttribute;
+          var origRemoveAttributeNS = Element.prototype.removeAttributeNS;
+          var origComposedPath = Event.prototype.composedPath;
+          var origCreateElement = Document.prototype.createElement;
+          var origCreateElementNS = Document.prototype.createElementNS;
+          var validatingEvents =
+              typeof WeakSet !== 'undefined' ? new WeakSet() : null;
+          var activeDeferredListeners = null;
+          var inProgrammaticClick = 0;
+
+          function isLinkElement(el) {
+            var tag = el && el.tagName && el.tagName.toLowerCase();
+            return tag === 'a' || tag === 'area';
+          }
+
+          function hasLinkHref(link) {
+            return origHasAttribute.call(link, 'href') ||
+                origHasAttributeNS.call(link, XLINK_NS, 'href');
+          }
+
+          // Returns the href of an HTML or SVG link, which may only have the
+          // legacy xlink:href attribute.
+          function getLinkHref(link) {
+            return origGetAttribute.call(link, 'href') ||
+                origGetAttributeNS.call(link, XLINK_NS, 'href');
+          }
+
+          function removeLinkHref(link) {
+            origRemoveAttribute.call(link, 'href');
+            origRemoveAttributeNS.call(link, XLINK_NS, 'href');
+          }
+
+          // Returns whether the link downloads a file that the app created,
+          // which doesn't send data to other sites.
+          function isLocalDownloadLink(link, href) {
+            return origHasAttribute.call(link, 'download') &&
+                LOCAL_DOWNLOAD_URL_RE.test(href);
+          }
+
+          function isRefreshValue(val) {
+            return String(val || '').trim().toLowerCase() === 'refresh';
+          }
+
+          function purgeMetaRefresh(root) {
+            if (!root || !root.querySelectorAll) return;
+            var metas = root.querySelectorAll('meta[http-equiv]');
+            for (var i = 0; i < metas.length; i++) {
+              if (isRefreshValue(
+                  origGetAttribute.call(metas[i], 'http-equiv'))) {
+                origElementRemove.call(metas[i]);
+              }
+            }
+            var frames = root.querySelectorAll('iframe, frame, object, embed');
+            for (var j = 0; j < frames.length; j++) {
+              origElementRemove.call(frames[j]);
+            }
+          }
+
+          function getParentOrHost(node) {
+            if (!node) return null;
+            if (node.parentElement) return node.parentElement;
+            var parent = node.parentNode;
+            return parent && parent.host ? parent.host : null;
+          }
+
+          function findLinkFromNode(startNode, requireHref) {
+            var el = startNode;
+            while (el && el !== document) {
+              if (isLinkElement(el) && (!requireHref || hasLinkHref(el))) {
+                return el;
+              }
+              el = getParentOrHost(el);
+            }
+            return null;
+          }
+
+          function findLinkFromEvent(e) {
+            if (origComposedPath) {
+              try {
+                var path = origComposedPath.call(e);
+                for (var i = 0; i < path.length; i++) {
+                  var node = path[i];
+                  if (isLinkElement(node) && hasLinkHref(node)) {
+                    return node;
+                  }
+                }
+              } catch (err) {}
+            }
+            return findLinkFromNode(e.target, true);
+          }
+
+          // Keeps the app from opening popups, navigating its frame, and
+          // adding meta refresh tags. document.open() keeps the window, its
+          // prototypes, and the document, so these are installed once per
+          // frame rather than on every render.
+          function installNavigationGuards() {
+            try {
+              Object.defineProperty(window, 'open', {
+                value: function() {
+                  return null;
+                },
+                writable: false,
+                configurable: false
+              });
+            } catch (err) {
+              window.open = function() {
+                return null;
+              };
+            }
+            if (window.navigation && window.navigation.addEventListener) {
+              origAddEventListener.call(
+                  window.navigation, 'navigate', function(e) {
+                    if (!e.cancelable || e.destination.sameDocument) return;
+                    if (e.downloadRequest !== null &&
+                        LOCAL_DOWNLOAD_URL_RE.test(e.destination.url)) {
+                      return;
+                    }
+                    origPreventDefault.call(e);
+                  }, true);
+            }
+            var iframeWinDesc = typeof HTMLIFrameElement !== 'undefined' &&
+                Object.getOwnPropertyDescriptor(
+                    HTMLIFrameElement.prototype, 'contentWindow');
+            if (iframeWinDesc && iframeWinDesc.get) {
+              Object.defineProperty(
+                  HTMLIFrameElement.prototype, 'contentWindow', {
+                    get: function() {
+                      return null;
+                    },
+                    configurable: false,
+                    enumerable: true
+                  });
+            }
+            var iframeDocDesc = typeof HTMLIFrameElement !== 'undefined' &&
+                Object.getOwnPropertyDescriptor(
+                    HTMLIFrameElement.prototype, 'contentDocument');
+            if (iframeDocDesc && iframeDocDesc.get) {
+              Object.defineProperty(
+                  HTMLIFrameElement.prototype, 'contentDocument', {
+                    get: function() {
+                      return null;
+                    },
+                    configurable: false,
+                    enumerable: true
+                  });
+            }
+            Document.prototype.createElement = function(tagName, options) {
+              if (FORBIDDEN_TAG_RE.test(String(tagName || ''))) {
+                return origCreateElement.call(this, 'div', options);
+              }
+              return origCreateElement.apply(this, arguments);
+            };
+            if (origCreateElementNS) {
+              Document.prototype.createElementNS = function(ns, qName, opts) {
+                var local = String(qName || '').split(':').pop();
+                if (FORBIDDEN_TAG_RE.test(local)) {
+                  return origCreateElement.call(this, 'div');
+                }
+                return origCreateElementNS.apply(this, arguments);
+              };
+            }
+            var origClick = HTMLElement.prototype.click;
+            HTMLElement.prototype.click = function() {
+              var link = findLinkFromNode(this, true);
+              if (link) {
+                var clickHref = (getLinkHref(link) || '').trim();
+                if (!clickHref.startsWith('#') &&
+                    !isLocalDownloadLink(link, clickHref)) {
+                  return;
+                }
+              }
+              inProgrammaticClick++;
+              try {
+                return origClick.apply(this, arguments);
+              } finally {
+                inProgrammaticClick--;
+              }
+            };
+            function isMetaRefreshAttr(el, name, value) {
+              return el && el.tagName &&
+                  el.tagName.toLowerCase() === 'meta' &&
+                  String(name || '').trim().toLowerCase() === 'http-equiv' &&
+                  isRefreshValue(value);
+            }
+            function validateIfActiveLink(el) {
+              if (!activeDeferredListeners || !isLinkElement(el) ||
+                  !hasLinkHref(el)) {
+                return;
+              }
+              var curHref = (getLinkHref(el) || '').trim();
+              if (!curHref.startsWith('#')) {
+                handleLiquidExternalLink(
+                    activeDeferredListeners.event, el, curHref,
+                    activeDeferredListeners.programmatic);
+              }
+            }
+            Element.prototype.setAttribute = function(name, value) {
+              if (isMetaRefreshAttr(this, name, value)) {
+                origElementRemove.call(this);
+                return;
+              }
+              var res = origSetAttribute.apply(this, arguments);
+              if (String(name || '').toLowerCase() === 'href') {
+                validateIfActiveLink(this);
+              }
+              return res;
+            };
+            if (origSetAttributeNS) {
+              Element.prototype.setAttributeNS = function(ns, name, value) {
+                var local = String(name || '');
+                if (local.includes(':')) local = local.split(':').pop();
+                if (isMetaRefreshAttr(this, local, value)) {
+                  origElementRemove.call(this);
+                  return;
+                }
+                var res = origSetAttributeNS.apply(this, arguments);
+                if (local.toLowerCase() === 'href') {
+                  validateIfActiveLink(this);
+                }
+                return res;
+              };
+            }
+            if (origSetAttributeNode) {
+              Element.prototype.setAttributeNode = function(attr) {
+                if (attr && isMetaRefreshAttr(this, attr.name, attr.value)) {
+                  origElementRemove.call(this);
+                  return null;
+                }
+                var res = origSetAttributeNode.apply(this, arguments);
+                if (attr && String(attr.name || '').toLowerCase() === 'href') {
+                  validateIfActiveLink(this);
+                }
+                return res;
+              };
+            }
+            if (origSetAttributeNodeNS) {
+              Element.prototype.setAttributeNodeNS = function(attr) {
+                var name = attr && (attr.localName || attr.name);
+                if (attr && isMetaRefreshAttr(this, name, attr.value)) {
+                  origElementRemove.call(this);
+                  return null;
+                }
+                var res = origSetAttributeNodeNS.apply(this, arguments);
+                if (String(name || '').toLowerCase() === 'href') {
+                  validateIfActiveLink(this);
+                }
+                return res;
+              };
+            }
+            function wrapHrefSetter(ctor) {
+              if (!ctor || !ctor.prototype) return;
+              var hrefDesc = Object.getOwnPropertyDescriptor(
+                  ctor.prototype, 'href');
+              if (hrefDesc && hrefDesc.set) {
+                Object.defineProperty(ctor.prototype, 'href', {
+                  get: hrefDesc.get,
+                  set: function(value) {
+                    hrefDesc.set.call(this, value);
+                    validateIfActiveLink(this);
+                  },
+                  configurable: true,
+                  enumerable: true
+                });
+              }
+            }
+            if (typeof HTMLAnchorElement !== 'undefined') {
+              wrapHrefSetter(HTMLAnchorElement);
+            }
+            if (typeof HTMLAreaElement !== 'undefined') {
+              wrapHrefSetter(HTMLAreaElement);
+            }
+            if (typeof HTMLMetaElement !== 'undefined') {
+              var desc = Object.getOwnPropertyDescriptor(
+                  HTMLMetaElement.prototype, 'httpEquiv');
+              if (desc && desc.set) {
+                Object.defineProperty(HTMLMetaElement.prototype, 'httpEquiv', {
+                  get: desc.get,
+                  set: function(value) {
+                    if (isRefreshValue(value)) {
+                      origElementRemove.call(this);
+                      return;
+                    }
+                    desc.set.call(this, value);
+                  },
+                  configurable: true,
+                  enumerable: true
+                });
+              }
+            }
+            Event.prototype.stopPropagation = function() {
+              if (validatingEvents && validatingEvents.has(this)) {
+                return;
+              }
+              return origStopPropagation.apply(this, arguments);
+            };
+            Event.prototype.stopImmediatePropagation = function() {
+              if (validatingEvents && validatingEvents.has(this)) {
+                return;
+              }
+              return origStopImmediatePropagation.apply(this, arguments);
+            };
+            var cancelBubbleDesc = Object.getOwnPropertyDescriptor(
+                Event.prototype, 'cancelBubble');
+            if (cancelBubbleDesc && cancelBubbleDesc.set) {
+              Object.defineProperty(Event.prototype, 'cancelBubble', {
+                get: cancelBubbleDesc.get,
+                set: function(val) {
+                  if (val && validatingEvents && validatingEvents.has(this)) {
+                    return;
+                  }
+                  cancelBubbleDesc.set.call(this, val);
+                },
+                configurable: true,
+                enumerable: true
+              });
+            }
+            function wrapAddEventListener(origFn) {
+              return function(type, listener, options) {
+                var res = origFn.apply(this, arguments);
+                if (activeDeferredListeners &&
+                    type === activeDeferredListeners.type) {
+                  origRemoveEventListener.call(
+                      window, activeDeferredListeners.type,
+                      activeDeferredListeners.fn, false);
+                  origAddEventListener.call(
+                      window, activeDeferredListeners.type,
+                      activeDeferredListeners.fn, false);
+                }
+                return res;
+              };
+            }
+            var origWinAdd = window.addEventListener || origAddEventListener;
+            EventTarget.prototype.addEventListener =
+                wrapAddEventListener(origAddEventListener);
+            if (typeof Window !== 'undefined' && Window.prototype) {
+              try {
+                Window.prototype.addEventListener =
+                    wrapAddEventListener(origWinAdd);
+              } catch (err) {}
+            }
+            try {
+              window.addEventListener = wrapAddEventListener(origWinAdd);
+            } catch (err) {}
+            function observeMutations(target) {
+              if (!target || typeof MutationObserver === 'undefined') return;
+              new MutationObserver(function(mutations) {
+                if (activeDeferredListeners) {
+                  for (var i = 0; i < mutations.length; i++) {
+                    var m = mutations[i];
+                    if (m.type === 'attributes' &&
+                        isLinkElement(m.target) &&
+                        hasLinkHref(m.target)) {
+                      var mHref = (getLinkHref(m.target) || '').trim();
+                      if (!mHref.startsWith('#')) {
+                        handleLiquidExternalLink(
+                            activeDeferredListeners.event, m.target, mHref,
+                            activeDeferredListeners.programmatic);
+                      }
+                    }
+                  }
+                }
+                purgeMetaRefresh(target);
+              }).observe(target, {
+                childList: true,
+                subtree: true,
+                attributes: true,
+                attributeFilter: ['http-equiv', 'href']
+              });
+            }
+            observeMutations(document);
+            if (Element.prototype.attachShadow) {
+              var origAttachShadow = Element.prototype.attachShadow;
+              Element.prototype.attachShadow = function() {
+                var sr = origAttachShadow.apply(this, arguments);
+                observeMutations(sr);
+                return sr;
+              };
+            }
+          }
+
+          // Returns the URL of an absolute or protocol-relative href, or null.
+          function parseAbsoluteUrl(href) {
+            var candidate =
+                PROTOCOL_RELATIVE_RE.test(href) ? 'https:' + href : href;
+            try {
+              return new URL(candidate);
+            } catch (err) {
+              return null;
+            }
+          }
+
+          // Opens the link in a new tab through the Google redirector, which
+          // warns users before they leave for another site.
+          function routeThroughRedirector(link, url) {
+            var redirectUrl = url.href;
+            if (url.origin !== 'https://www.google.com' ||
+                url.pathname !== '/url' ||
+                !url.searchParams.has('q')) {
+              redirectUrl = 'https://www.google.com/url?q=' +
+                  encodeURIComponent(url.href);
+            }
+            origSetAttribute.call(link, 'href', redirectUrl);
+            origRemoveAttributeNS.call(link, XLINK_NS, 'href');
+            origSetAttribute.call(link, 'target', '_blank');
+            origSetAttribute.call(link, 'rel', 'noopener noreferrer');
+          }
+
+          // Lets Liquid App links open web pages only through the redirector,
+          // and blocks links with other protocols, such as javascript:.
+          // Context menu events rewrite or remove the link attribute so that
+          // "Open link in new tab" also goes through the redirector or is
+          // disabled.
+          function handleLiquidExternalLink(e, link, href, programmatic) {
+            if (isLocalDownloadLink(link, href)) return;
+            if (programmatic || inProgrammaticClick > 0) {
+              removeLinkHref(link);
+              origPreventDefault.call(e);
+              origStopPropagation.call(e);
+              return;
+            }
+            var url = parseAbsoluteUrl(href);
+            var protocol = url ? url.protocol : '';
+            if (protocol === 'http:' || protocol === 'https:') {
+              routeThroughRedirector(link, url);
+            } else if (protocol !== 'mailto:' && protocol !== 'tel:') {
+              if (e.type === 'contextmenu') {
+                removeLinkHref(link);
+              } else {
+                origPreventDefault.call(e);
+                origStopPropagation.call(e);
+              }
+            }
+          }
+
+          function validateLiquidLinkAfterBubble(e, anchor, programmatic) {
+            if (validatingEvents) {
+              validatingEvents.add(e);
+            }
+            var state = {
+              type: e.type,
+              fn: onBubble,
+              event: e,
+              programmatic: programmatic
+            };
+            activeDeferredListeners = state;
+            function checkTarget(ev) {
+              var targetLink = anchor || findLinkFromEvent(ev);
+              if (!targetLink || !hasLinkHref(targetLink)) return;
+              var latestHref = (getLinkHref(targetLink) || '').trim();
+              if (!latestHref.startsWith('#')) {
+                handleLiquidExternalLink(
+                    ev, targetLink, latestHref, programmatic);
+              }
+            }
+            Promise.resolve().then(function() {
+              checkTarget(e);
+              if (activeDeferredListeners === state) {
+                activeDeferredListeners = null;
+              }
+            });
+            function onBubble(ev) {
+              origRemoveEventListener.call(window, ev.type, onBubble, false);
+              checkTarget(ev);
+            }
+            origAddEventListener.call(window, e.type, onBubble, false);
+          }
+
+          function handleLinkClick(e) {
+            var programmatic = inProgrammaticClick > 0;
+            // Find the nearest ancestor link (handles nested icons, spans,
+            // svgs, and shadow DOM).
+            var anchor = findLinkFromEvent(e);
+            if (!anchor) {
+              if (isLiquid) {
+                validateLiquidLinkAfterBubble(e, null, programmatic);
+              }
+              return;
+            }
+
+            if (isLiquid) {
+              validateLiquidLinkAfterBubble(e, anchor, programmatic);
+            }
+            var href = (getLinkHref(anchor) || '').trim();
+            if (!href.startsWith('#')) {
+              if (isLiquid) {
+                handleLiquidExternalLink(e, anchor, href, programmatic);
+              }
+              return;
+            }
+            if (e.type === 'contextmenu') return;
+
+            // Prevent default <base target="_blank"> navigation to a new blank tab.
+            origPreventDefault.call(e);
+            if (!isLiquid) {
+              origStopPropagation.call(e);
+            }
+
+            // Handle empty anchor or top anchor.
+            if (href === '#' || href === '#top') {
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+              return;
+            }
+
+            // Resolve target element by id, falling back to legacy name attribute.
+            var targetId = href.slice(1);
+            try {
+              targetId = decodeURIComponent(targetId);
+            } catch (err) {}
+
+            var targetEl = document.getElementById(targetId);
+            if (!targetEl) {
+              try {
+                var escaped = window.CSS && CSS.escape ? CSS.escape(targetId) : targetId.replace(/["\\]/g, '\\$&');
+                targetEl = document.querySelector('[name="' + escaped + '"]');
+              } catch (err) {}
+            }
+
+            // Smoothly scroll to the target within the embed and update URL hash history.
+            if (targetEl) {
+              targetEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+              if (window.history && window.history.pushState) {
+                window.history.pushState(null, '', href);
+              }
+            }
+          }
+
+          function initRender(nextIsLiquid) {
+            isLiquid = isLiquid || !!nextIsLiquid;
+            if (isLiquid) {
+              if (!guardsInstalled) {
+                guardsInstalled = true;
+                installNavigationGuards();
+              } else {
+                try {
+                  window.addEventListener =
+                      EventTarget.prototype.addEventListener;
+                } catch (err) {}
+              }
+              // document.open() removes the window's listeners, so this is
+              // added on every render.
+              origAddEventListener.call(window, 'beforeunload', function(e) {
+                origPreventDefault.call(e);
+                if (origWindowStop) {
+                  origWindowStop();
+                }
+              }, true);
+              purgeMetaRefresh(document);
+            }
+            // Listen during capturing phase to preempt <base target="_blank">.
+            origAddEventListener.call(
+                document, 'click', handleLinkClick, true);
+            if (isLiquid) {
+              origAddEventListener.call(
+                  document, 'auxclick', handleLinkClick, true);
+              origAddEventListener.call(
+                  document, 'contextmenu', handleLinkClick, true);
+            }
+          }
+
+          try {
+            Object.defineProperty(window, '__atariInitRender', {
+              value: initRender,
+              writable: false,
+              configurable: false
+            });
+          } catch (err) {
+            window.__atariInitRender = initRender;
+          }
+          initRender(false);
+        })();
+      </script>
+    
+
+
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>FISIOTERAPI.KRI — Scoliometer Sweep C7–L5</title>
+  <style>
+    :root {
+      --bg: #f3f6f9;
+      --surface: #ffffff;
+      --surface-alt: #eef3f7;
+      --border: #d4dfe7;
+      --text: #0f1f2b;
+      --muted: #526775;
+      --primary: #0b6e75;
+      --primary-dark: #074f55;
+      --primary-soft: #e1f4f5;
+      --accent: #133b5c;
+      --ok: #0d9468;
+      --ok-bg: #e6f8f1;
+      --warn: #c77d00;
+      --warn-bg: #fff6e0;
+      --danger: #c82d3f;
+      --danger-bg: #fdebec;
+      --radius: 14px;
+      --shadow: 0 2px 10px rgba(15, 31, 43, 0.06);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding-bottom: 44px;
+    }
+
+    .topbar {
+      background: linear-gradient(135deg, var(--accent) 0%, var(--primary) 100%);
+      color: #fff;
+      padding: 13px 16px;
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      box-shadow: 0 2px 12px rgba(7, 79, 85, 0.25);
+    }
+    .topbar-inner {
+      max-width: 1140px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-badge {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: rgba(255,255,255,0.16);
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 16px;
+      border: 1px solid rgba(255,255,255,0.28);
+    }
+    .brand h1 { margin: 0; font-size: 15px; font-weight: 800; }
+    .brand p { margin: 0; font-size: 11px; opacity: 0.9; }
+    .top-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+
+    .container {
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    @media (min-width: 920px) {
+      .container-grid {
+        display: grid;
+        grid-template-columns: 1.06fr 0.94fr;
+        gap: 14px;
+        align-items: start;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: var(--shadow);
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .card-title {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .alert {
+      border-radius: 11px;
+      padding: 10px 12px;
+      font-size: 12px;
+      margin-bottom: 10px;
+      border: 1px solid transparent;
+    }
+    .alert-warn { background: var(--warn-bg); border-color: #f3d28a; color: #7a4c00; }
+    .alert-info { background: var(--primary-soft); border-color: #a9d9dc; color: #074f55; }
+    .alert-danger { background: var(--danger-bg); border-color: #f1b6bd; color: #8c1926; }
+    .alert-ok { background: var(--ok-bg); border-color: #9fe0c8; color: #075c40; }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      border: 1px solid var(--border);
+      background: var(--surface-alt);
+      color: var(--muted);
+    }
+    .badge.ok { background: var(--ok-bg); color: var(--ok); border-color: #9fe0c8; }
+    .badge.warn { background: var(--warn-bg); color: var(--warn); border-color: #f3d28a; }
+    .badge.danger { background: var(--danger-bg); color: var(--danger); border-color: #f1b6bd; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+    button {
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      border-radius: 10px;
+      padding: 10px 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.08s ease, background 0.15s ease;
+    }
+    button:active { transform: scale(0.98); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-dark); }
+    .btn-accent { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+    .btn-soft { background: var(--primary-soft); border-color: #a9d9dc; color: var(--primary-dark); }
+    .btn-sm { padding: 7px 10px; font-size: 12px; border-radius: 8px; }
+    .btn-top {
+      background: rgba(255,255,255,0.16);
+      border-color: rgba(255,255,255,0.3);
+      color: #fff;
+      padding: 7px 10px;
+      font-size: 11.5px;
+    }
+    .btn-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .btn-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+
+    .control-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    label.field-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+    }
+    select, input[type="text"], input[type="number"], input[type="date"] {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--primary); height: 28px; }
+
+    .segmented {
+      display: flex;
+      background: var(--surface-alt);
+      border-radius: 10px;
+      padding: 3px;
+      border: 1px solid var(--border);
+      gap: 3px;
+    }
+    .segmented button {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      padding: 7px 8px;
+      font-size: 12px;
+      border-radius: 8px;
+    }
+    .segmented button.active {
+      background: #fff;
+      color: var(--primary-dark);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+
+    /* Pipeline Monitor Banner */
+    .pipeline-box {
+      background: #0f1f2b;
+      color: #d8eef0;
+      border-radius: 11px;
+      padding: 10px 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      margin-bottom: 10px;
+    }
+    .pipeline-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .pipe-cell {
+      background: rgba(255,255,255,0.07);
+      border-radius: 7px;
+      padding: 6px 7px;
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+    .pipe-cell.active-pipe {
+      border-color: #2dd4bf;
+      background: rgba(45, 212, 191, 0.14);
+    }
+    .pipe-name { font-weight: 700; color: #7dd3fc; font-size: 10px; }
+    .pipe-stat { color: #f8fafc; font-weight: 700; margin-top: 2px; }
+    .raw-strip {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 7px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255,255,255,0.12);
+      color: #94a3b8;
+      font-size: 10.5px;
+    }
+
+    /* Dial Box */
+    .dial-box {
+      background: linear-gradient(180deg, #f8fbfc 0%, #eef5f7 100%);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      text-align: center;
+      margin: 10px 0;
+    }
+    .angle-big {
+      font-size: 48px;
+      font-weight: 800;
+      line-height: 1.05;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -1px;
+    }
+    .angle-dir { font-size: 13px; font-weight: 700; margin-top: 2px; }
+
+    /* Progress & Active Level */
+    .sweep-banner {
+      background: var(--primary-soft);
+      border: 1px solid #a9d9dc;
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .active-seg-pill {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--primary-dark);
+      min-width: 58px;
+      text-align: center;
+      background: #fff;
+      border: 2px solid var(--primary);
+      border-radius: 10px;
+      padding: 4px 10px;
+    }
+    .progress-track {
+      height: 10px;
+      background: #dce8ec;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--primary) 0%, #17a589 100%);
+      transition: width 0.08s linear;
+    }
+
+    /* Summary KPI */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .kpi {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px;
+      text-align: center;
+    }
+    .kpi .val {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--accent);
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi .lbl { font-size: 10.5px; font-weight: 600; color: var(--muted); }
+
+    /* Visualizations */
+    .viz-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 560px) {
+      .viz-grid { grid-template-columns: 1.05fr 0.95fr; }
+    }
+    .svg-panel {
+      background: #fafcfd;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .svg-panel-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      margin-bottom: 4px;
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; }
+    th {
+      background: var(--surface-alt);
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      font-weight: 700;
+    }
+    tr.selected-row { background: var(--primary-soft); }
+    .tbl-input {
+      width: 72px; padding: 5px 6px; font-size: 12.5px; font-weight: 700;
+      text-align: center; font-variant-numeric: tabular-nums;
+    }
+
+    .history-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: #fafcfd;
+      margin-bottom: 8px;
+    }
+
+    .disclaimer {
+      font-size: 11.5px;
+      color: var(--muted);
+      background: #eef3f6;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 14px;
+    }
+
+    #toast {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(90px);
+      background: #0f1f2b;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      z-index: 90;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.22);
+      transition: transform 0.22s ease, opacity 0.22s ease;
+      opacity: 0;
+      pointer-events: none;
+      max-width: 92vw;
+      text-align: center;
+    }
+    #toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+
+    .hidden { display: none !important; }
+
+    @media print {
+      body { background: #fff; padding: 0; font-size: 11px; }
+      .no-print { display: none !important; }
+      .topbar { position: static; background: #fff; color: #000; box-shadow: none; border-bottom: 2px solid #0b6e75; padding: 8px 0; }
+      .brand-badge { display: none; }
+      .card { box-shadow: none; border: 1px solid #cbd5e1; break-inside: avoid; padding: 10px; }
+      .container-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      .tbl-input { border: none; padding: 0; background: transparent; text-align: left; }
+    }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">FK</div>
+        <div>
+          <h1>FISIOTERAPI.KRI — Scoliometer Sweep C7–L5</h1>
+          <p>Pixel 6 Pro Generic Sensor Engine • Adam's Forward Bend Test &amp; Visualisasi Kurva</p>
+        </div>
+      </div>
+      <div class="top-actions no-print">
+        <button id="btnDownloadHtml" class="btn-top" type="button">Unduh HTML (Buka di Chrome)</button>
+        <button id="btnSampleCurve" class="btn-top" type="button">Contoh Kurva S</button>
+        <button id="btnPrintTop" class="btn-top" type="button">Cetak</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- Sandbox / Iframe / HTTPS Detection Banner -->
+    <div id="envWarning" class="alert alert-warn no-print">
+      <div style="font-weight:800; margin-bottom:4px;">Deteksi Lingkungan Sandbox / Preview (Penting untuk Pixel 6 Pro):</div>
+      <div id="envWarningText">Halaman ini berjalan di dalam iframe/preview terbatas atau non-HTTPS. Pada Chrome Android (Pixel 6 Pro), iframe sandbox sering memblokir <code>GravitySensor</code> dan <code>devicemotion</code> sehingga angka tetap 0.0°.</div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+        <button id="btnDownloadHtml2" type="button" class="btn-primary btn-sm">1. Unduh File HTML &amp; Buka di Chrome</button>
+        <button id="btnCopyHtml" type="button" class="btn-soft btn-sm">2. Salin Kode HTML Lengkap</button>
+      </div>
+      <div style="font-size:11px; margin-top:6px; opacity:0.9;">
+        Pastikan juga di Chrome Android: buka <strong>Setelan → Setelan situs → Sensor gerak (Motion sensors) → Izinkan</strong>.
+      </div>
+    </div>
+
+    <div class="container-grid">
+      <!-- LEFT COLUMN -->
+      <div class="no-print" style="display:flex; flex-direction:column; gap:14px;">
+
+        <!-- Sensor & Scoliometer Card -->
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">1. Scoliometer Real-Time (Multi-Sensor)</h2>
+            <span id="sensorBadge" class="badge danger"><span class="dot"></span><span id="sensorBadgeText">Sensor Diblokir</span></span>
+          </div>
+
+          <!-- Live 3-Pipeline Sensor Diagnostic Monitor -->
+          <div class="pipeline-box">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+              <span>DIAGNOSTIK SENSOR PIXEL 6 PRO</span>
+              <span id="pipeStatusMsg" style="color: rgb(252, 165, 165); font-weight: 700;">0 Paket (Diblokir Sandbox/Chrome)</span>
+            </div>
+            <div class="pipeline-grid">
+              <div id="pipeCardGeneric" class="pipe-cell">
+                <div class="pipe-name">1. Generic API</div>
+                <div id="pipeStatGeneric" class="pipe-stat">SecurityError</div>
+              </div>
+              <div id="pipeCardMotion" class="pipe-cell">
+                <div class="pipe-name">2. DeviceMotion</div>
+                <div id="pipeStatMotion" class="pipe-stat">pkt: 0</div>
+              </div>
+              <div id="pipeCardOrient" class="pipe-cell">
+                <div class="pipe-name">3. Orientation</div>
+                <div id="pipeStatOrient" class="pipe-stat">pkt: 0</div>
+              </div>
+            </div>
+            <div class="raw-strip">
+              <span>gx:<strong id="rawGx" style="color:#fff;">0.00</strong></span>
+              <span>gy:<strong id="rawGy" style="color:#fff;">0.00</strong></span>
+              <span>gz:<strong id="rawGz" style="color:#fff;">0.00</strong></span>
+              <span>β:<strong id="rawBeta" style="color:#fff;">0.0</strong></span>
+              <span>γ:<strong id="rawGamma" style="color:#fff;">0.0</strong></span>
+              <span>Rate:<strong id="rawHz" style="color:#5eead4;">0 Hz</strong></span>
+            </div>
+          </div>
+
+          <!-- Source Mode Tabs -->
+          <div class="segmented" style="margin-bottom:10px;">
+            <button id="tabSensor" type="button" class="active">Sensor HP Real-Time</button>
+            <button id="tabManual" type="button" class="">Simulasi / Slider</button>
+          </div>
+
+          <!-- Sensor Controls -->
+          <div id="sensorControls" class="">
+            <div class="btn-grid">
+              <button id="btnEnableSensor" type="button" class="btn-primary">Aktifkan Semua Sensor</button>
+              <button id="btnTare" type="button" class="btn-soft">Kalibrasi 0° (Tare)</button>
+            </div>
+
+            <div class="control-row">
+              <div>
+                <label class="field-label" for="axisMode">Posisi HP di Punggung</label>
+                <select id="axisMode">
+                  <option value="landscape_edge" selected="">Tepi Panjang (Landscape)</option>
+                  <option value="portrait_edge">Tepi Bawah (Portrait)</option>
+                  <option value="flat_roll">Layar Datar / Horizontal (Roll X)</option>
+                  <option value="flat_pitch">Layar Datar / Horizontal (Pitch Y)</option>
+                </select>
+              </div>
+              <div>
+                <label class="field-label" for="smoothSlider">Smoothing Filter: <span id="smoothVal">0.30</span></label>
+                <input id="smoothSlider" type="range" min="0.05" max="1" step="0.05" value="0.30">
+              </div>
+            </div>
+
+            <div class="btn-grid" style="margin-top:8px;">
+              <button id="btnInvert" type="button" class="btn-sm">Invert Arah (L/R): <strong id="invertState">OFF</strong></button>
+              <button id="btnResetCal" type="button" class="btn-sm">Reset Kalibrasi</button>
+            </div>
+          </div>
+
+          <!-- Manual Simulation Controls -->
+          <div id="manualControls" class="hidden">
+            <label class="field-label" for="manualSlider">Slider Derajat ATR Manual (-30° Kiri s/d +30° Kanan)</label>
+            <input id="manualSlider" type="range" min="-30" max="30" step="0.5" value="0">
+            <div style="display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-top:2px;">
+              <span>-30° (L)</span>
+              <button id="btnManualZero" type="button" class="btn-sm" style="padding:3px 8px;">Reset 0°</button>
+              <span>+30° (R)</span>
+            </div>
+          </div>
+
+          <!-- Live Scoliometer Dial -->
+          <div class="dial-box">
+            <div id="liveAngle" class="angle-big" style="color: rgb(13, 148, 104);">0.0°</div>
+            <div id="liveDir" class="angle-dir" style="color: rgb(13, 148, 104);">Netral • Normal</div>
+            <svg viewBox="0 0 320 110" style="width:100%; max-width:340px; height:auto; margin-top:4px;">
+              <path d="M 24 30 Q 160 100 296 30" fill="none" stroke="#dce6ec" stroke-width="22" stroke-linecap="round"></path>
+              <path d="M 24 30 Q 68 54 114 62" fill="none" stroke="#f6c7cc" stroke-width="14" stroke-linecap="round"></path>
+              <path d="M 206 62 Q 252 54 296 30" fill="none" stroke="#f6c7cc" stroke-width="14" stroke-linecap="round"></path>
+              <path d="M 114 62 Q 160 69 206 62" fill="none" stroke="#c8f0e2" stroke-width="14" stroke-linecap="round"></path>
+              <path d="M 24 30 Q 160 100 296 30" fill="none" stroke="#ffffff" stroke-width="12" stroke-linecap="round" opacity="0.65"></path>
+              <line x1="160" y1="48" x2="160" y2="82" stroke="#0b6e75" stroke-width="2.5" stroke-dasharray="3 2"></line>
+              <text x="24" y="16" font-size="10" fill="#526775" text-anchor="middle" font-weight="700">-30° L</text>
+              <text x="92" y="34" font-size="10" fill="#526775" text-anchor="middle">-15°</text>
+              <text x="160" y="99" font-size="11" fill="#0b6e75" text-anchor="middle" font-weight="800">0°</text>
+              <text x="228" y="34" font-size="10" fill="#526775" text-anchor="middle">+15°</text>
+              <text x="296" y="16" font-size="10" fill="#526775" text-anchor="middle" font-weight="700">+30° R</text>
+              <circle id="dialBubble" cx="160.0" cy="65.0" r="11" fill="#0d9468" stroke="#fff" stroke-width="3"></circle>
+            </svg>
+          </div>
+        </section>
+
+        <!-- Sweep Recording Controller -->
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">2. Perekaman Sweep C7 → L5 (18 Ruas)</h2>
+            <span id="sweepStateBadge" class="badge">Siap</span>
+          </div>
+
+          <div class="control-row" style="margin-top:0; margin-bottom:10px;">
+            <div>
+              <label class="field-label" for="sweepMode">Metode Sweep</label>
+              <select id="sweepMode">
+                <option value="auto" selected="">Auto-Sweep Timer (Hitung Mundur 3-2-1)</option>
+                <option value="tap">Tap-per-Ruas (Manual Step)</option>
+              </select>
+            </div>
+            <div id="durationWrap">
+              <label class="field-label" for="sweepDuration">Durasi Sweep</label>
+              <select id="sweepDuration">
+                <option value="6">6 Detik (Cepat)</option>
+                <option value="10">10 Detik</option>
+                <option value="12" selected="">12 Detik (Ideal)</option>
+                <option value="16">16 Detik (Teliti)</option>
+                <option value="20">20 Detik (Lambat)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="sweep-banner">
+            <div style="flex:1;">
+              <div style="font-size:11px; font-weight:700; color:var(--primary-dark); text-transform:uppercase;">Ruas Target Saat Ini</div>
+              <div id="sweepHint" style="font-size:12px; color:var(--muted);">Letakkan HP di C7, tekan Mulai Sweep, lalu geser ke L5.</div>
+              <div class="progress-track">
+                <div id="sweepProgress" class="progress-fill"></div>
+              </div>
+            </div>
+            <div id="activeSegPill" class="active-seg-pill">C7</div>
+          </div>
+
+          <div class="btn-grid" style="margin-top:10px;">
+            <button id="btnStartSweep" type="button" class="btn-primary">Mulai Auto-Sweep</button>
+            <button id="btnTapRecord" type="button" class="btn-accent">Rekam Ruas (<span id="tapSegName">C7</span>) &amp; Lanjut</button>
+          </div>
+          <div class="btn-grid-3" style="margin-top:8px;">
+            <button id="btnPauseSweep" type="button" disabled="">Pause</button>
+            <button id="btnStopSweep" type="button" class="btn-danger" disabled="">Hentikan</button>
+            <button id="btnResetSweep" type="button">Reset 0°</button>
+          </div>
+        </section>
+
+      </div>
+
+      <!-- RIGHT COLUMN: Summary & Visualizations -->
+      <div style="display:flex; flex-direction:column; gap:14px;">
+
+        <section class="card">
+          <div class="card-header">
+            <h2 class="card-title">3. Hasil Kurva &amp; Rotasi Aksial</h2>
+            <span id="severityBadge" class="badge ok">Normal (0–4°)</span>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi">
+              <div id="kpiPeak" class="val">0.0°</div>
+              <div class="lbl">Peak ATR</div>
+            </div>
+            <div class="kpi">
+              <div id="kpiThoracic" class="val">-</div>
+              <div class="lbl">Apex Torakal</div>
+            </div>
+            <div class="kpi">
+              <div id="kpiLumbar" class="val">-</div>
+              <div class="lbl">Apex Lumbal</div>
+            </div>
+          </div>
+
+          <div class="viz-grid">
+            <div class="svg-panel">
+              <div class="svg-panel-title">
+                <span>Koronal Posterior (C7–L5)</span>
+                <span style="font-size:10px;">L ← | → R</span>
+              </div>
+              <svg id="spineSvg" viewBox="0 0 240 490" style="width:100%; max-width:255px; height:auto;"><line x1="120" y1="10" x2="120" y2="479.4" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4 4"></line><path d="M 120 22 L 120 48.2 L 120 74.4 L 120 100.6 L 120 126.8 L 120 153 L 120 179.2 L 120 205.4 L 120 231.6 L 120 257.79999999999995 L 120 284 L 120 310.2 L 120 336.4 L 120 362.59999999999997 L 120 388.8 L 120 415 L 120 441.2 L 120 467.4" fill="none" stroke="#0b6e75" stroke-width="3" opacity="0.38" stroke-linecap="round"></path><g transform="translate(120,22)" style="cursor:pointer" data-seg-idx="0"><rect x="-11" y="-6.5" width="22" height="13" rx="4.5" fill="#0d9468" fill-opacity="0.18" stroke="#0d9468" stroke-width="1.6"></rect><line x1="0" y1="-4.5" x2="0" y2="4.5" stroke="#0d9468" stroke-width="2.4" stroke-linecap="round"></line></g><text x="10" y="26" font-size="10" font-weight="600" fill="#526775">C7</text><text x="230" y="26" font-size="9.8" font-weight="700" text-anchor="end" fill="#64748b">0.0°</text><g transform="translate(120,48.2)" style="cursor:pointer" data-seg-idx="1"><rect x="-13" y="-7.5" width="26" height="15" rx="4.5" fill="#0d9468" fill-opacity="0.18" stroke="#0d9468" stroke-width="1.6"></rect><line x1="0" y1="-5.5" x2="0" y2="5.5" stroke="#0d9468" stroke-width="2.4" stroke-linecap="round"></line></g><text x="10" y="52.2" font-size="10" font-weight="600" fill="#526775">T1</text><text x="230" y="52.2" font-size="9.8" font-weight="700" text-anchor="end" fill="#64748b">0.0°</text><g transform="translate(120,74.4)" style="cursor:pointer" data-seg-idx="2"><rect x="-13" y="-7.5" width="26" height="15" rx="4.5" fill="#0d9468" fill-opacity="0.18" stroke="#0d9468" stroke-width="1.6"></rect><line x1="0" y1="-5.5" x2="0" y2="5.5" stroke="#0d9468" stroke-width="2.4" stroke-linecap="round"></line></g><text x="10" y="78.4" font-size="10" font-weight="600" fill="#526775">T2</text><text x="230" y="78.4" font-size="9.8" font-weight="700" text-anchor="end" fill="#64748b">0.0°</text><g transform="translate(120,100.6)" style="cursor:pointer" data-seg-idx="3"><rect x="-13" y="-7.5" width="26" height="15" rx="4.5" fill="#0d9468" fill-opacity="0.18" stroke="#0d9468" stroke-width="1.6"></rect><line x1="0" y1="-5.5" x2="0" y2="5.5" stroke="#0d9468" stroke-width="2.4" stroke-linecap="round"></line></g><text x="10" y="104.6" font-size="10" font-weight="600" fill="#526775">T3</text><text x="230" y="104.6" font-size="9.8" font-weight="700" text-anchor="end" fill="#64748b">0.0°</text><g transform="translate(120,126.8)" style="cursor:pointer" data-seg-idx="4"><rect x="-13" y="-7.5" width="26" height="15" rx="4.5" fill="#0d9468" fill-opacity="0.18" stroke="#0d9468" stroke-width="1.6"></rect><line x1="0" y1="-5.5" x2="0" y2="5.5" stroke="#0d9468" stroke-width="2.4" stroke-linecap="round"></line></g><text x="10" y="130.8" font-size="10" font-weight="600" fill="#526775">T4</text><text x="230" y="130.8" font-size="9.8" font-weight="700" text-anchor="end" fill="#64748b">0.0°</text><g transform="translate(120,153)" style="cursor:pointer" data-seg-idx="5"><rect x="-13" y="-7.5" width="26" height="15" rx="4.5" fill="#0d9468" fill-opacity="0.18" stroke="#0d9468" stroke-width="1.6"></rect><line x1="0" y1="-5.5" x2="0" y2="5.5" stroke="#0d9468" stroke-width="2.4" stroke-linecap="round"></line></g><text x="10" y="157" font-size="10" font-weight="600" fill="#526775">T5</text><text x="230" y="157" font-size="9.8" font-weight="700" text-anchor="end" fill="#64748b">0.0°</text><g transform="translate(120,179.2)" style="cursor:pointer" data-seg-idx="6"><rect x="-13" y="-7.5" width="26" height="15" rx="4.5" fill="#0d9468" fill-opacity="0.18" stroke="#0d9468" stroke-width="1.6"></rect><line x1="0" y1="-5.5" x2="0" y2="5.5" stroke="#0d9468" stroke-width="2.4" stroke-linecap="round"></line></g><text x="10" y="183.2" font-size="10" font-weight="600" fill="#526775">T6</text><text x="230" y="183.2" font-size="9.8" font-weight="700" text-anchor="end" fill="#64748b">0.0°</text><g transform="translate(120,205.4)" style="cursor:pointer" data-seg-idx="7"><rect x="-17" y="-10.5" width="34" height="21" rx="6" fill="#e1f4f5" stroke="#0b6e75" stroke-width="1.5"></rect><rect x="-13" y="-7.5" width="26" height="15" rx="4.5" fill="#0d9468" fill-opacity="0.18" stroke="#0d9468" stroke-width="2.2"></rect><line x1="0" y1="-5.5" x2="0" y2="5.5" stroke="#0d9468" stroke-width="2.4" stroke-linecap="round"></line></g><text x="10" y="209.4" font-size="10" font-weight="800" fill="#074f55">T7</text><text x="230" y="209.4" font-size="9.8" font-weight="700" text-anchor="end" fill="#64748b">0.0°</text><g transform="translate(120,231.6)" style="cursor:pointer" data-seg-idx="8"><rect x="-13" y="-7.5" width="26" height="15" rx="4.5" fill="#0d9468" fill-opacity="0.18" stroke="#0d9468" stroke-width="1.6"></rect><line x1="0" y1="-5.5" x2="0" y2="5.5" stroke="#0d9468" stroke-width="2.4" stroke-linecap="round"></line></g><text x="10" y="235.6" font-size="10" font-weight="600" fill="#526775">T8</text><text x="230" y="235.6" font-size="9.8" font-weight="700" text-anchor="end" fill="#64748b">0.0°</text><g transform="translate(120,257.79999999999995)" style="cursor:pointer" data-seg-idx="9"><rect x="-13" y="-7.5" width="26" height="15" rx="4.5" fill="#0d9468" fill-opacity="0.18" stroke="#0d9468" stroke-width="1.6"></rect><line x1="0" y1="-5.5" x2="0" y2="5.5" stroke="#0d9468" stroke-width="2.4" stroke-linecap="round"></line></g><text x="10" y="261.79999999999995" font-size="10" font-weight="600" fill="#526775">T9</text><text x="230" y="261.79999999999995" font-size="9.8" font-weight="700" text-anchor="end" fill="#64748b">0.0°</text><g transform="translate(120,284)" style="cursor:pointer" data-seg-idx="10"><rect x="-13" y="-7.5" width="26" height="15" rx="4.5" fill="#0d9468" fill-opacity="0.18" stroke="#0d9468" stroke-width="1.6"></rect><line x1="0" y1="-5.5" x2="0" y2="5.5" stroke="#0d9468" stroke-width="2.4" stroke-linecap="round"></line></g><text x="10" y="288" font-size="10" font-weight="600" fill="#526775">T10</text><text x="230" y="288" font-size="9.8" font-weight="700" text-anchor="end" fill="#64748b">0.0°</text><g transform="translate(120,310.2)" style="cursor:pointer" data-seg-idx="11"><rect x="-13" y="-7.5" width="26" height="15" rx="4.5" fill="#0d9468" fill-opacity="0.18" stroke="#0d9468" stroke-width="1.6"></rect><line x1="0" y1="-5.5" x2="0" y2="5.5" stroke="#0d9468" stroke-width="2.4" stroke-linecap="round"></line></g><text x="10" y="314.2" font-size="10" font-weight="600" fill="#526775">T11</text><text x="230" y="314.2" font-size="9.8" font-weight="700" text-anchor="end" fill="#64748b">0.0°</text><g transform="translate(120,336.4)" style="cursor:pointer" data-seg-idx="12"><rect x="-13" y="-7.5" width="26" height="15" rx="4.5" fill="#0d9468" fill-opacity="0.18" stroke="#0d9468" stroke-width="1.6"></rect><line x1="0" y1="-5.5" x2="0" y2="5.5" stroke="#0d9468" stroke-width="2.4" stroke-linecap="round"></line></g><text x="10" y="340.4" font-size="10" font-weight="600" fill="#526775">T12</text><text x="230" y="340.4" font-size="9.8" font-weight="700" text-anchor="end" fill="#64748b">0.0°</text><g transform="translate(120,362.59999999999997)" style="cursor:pointer" data-seg-idx="13"><rect x="-16" y="-8.5" width="32" height="17" rx="4.5" fill="#0d9468" fill-opacity="0.18" stroke="#0d9468" stroke-width="1.6"></rect><line x1="0" y1="-6.5" x2="0" y2="6.5" stroke="#0d9468" stroke-width="2.4" stroke-linecap="round"></line></g><text x="10" y="366.59999999999997" font-size="10" font-weight="600" fill="#526775">L1</text><text x="230" y="366.59999999999997" font-size="9.8" font-weight="700" text-anchor="end" fill="#64748b">0.0°</text><g transform="translate(120,388.8)" style="cursor:pointer" data-seg-idx="14"><rect x="-16" y="-8.5" width="32" height="17" rx="4.5" fill="#0d9468" fill-opacity="0.18" stroke="#0d9468" stroke-width="1.6"></rect><line x1="0" y1="-6.5" x2="0" y2="6.5" stroke="#0d9468" stroke-width="2.4" stroke-linecap="round"></line></g><text x="10" y="392.8" font-size="10" font-weight="600" fill="#526775">L2</text><text x="230" y="392.8" font-size="9.8" font-weight="700" text-anchor="end" fill="#64748b">0.0°</text><g transform="translate(120,415)" style="cursor:pointer" data-seg-idx="15"><rect x="-16" y="-8.5" width="32" height="17" rx="4.5" fill="#0d9468" fill-opacity="0.18" stroke="#0d9468" stroke-width="1.6"></rect><line x1="0" y1="-6.5" x2="0" y2="6.5" stroke="#0d9468" stroke-width="2.4" stroke-linecap="round"></line></g><text x="10" y="419" font-size="10" font-weight="600" fill="#526775">L3</text><text x="230" y="419" font-size="9.8" font-weight="700" text-anchor="end" fill="#64748b">0.0°</text><g transform="translate(120,441.2)" style="cursor:pointer" data-seg-idx="16"><rect x="-16" y="-8.5" width="32" height="17" rx="4.5" fill="#0d9468" fill-opacity="0.18" stroke="#0d9468" stroke-width="1.6"></rect><line x1="0" y1="-6.5" x2="0" y2="6.5" stroke="#0d9468" stroke-width="2.4" stroke-linecap="round"></line></g><text x="10" y="445.2" font-size="10" font-weight="600" fill="#526775">L4</text><text x="230" y="445.2" font-size="9.8" font-weight="700" text-anchor="end" fill="#64748b">0.0°</text><g transform="translate(120,467.4)" style="cursor:pointer" data-seg-idx="17"><rect x="-16" y="-8.5" width="32" height="17" rx="4.5" fill="#0d9468" fill-opacity="0.18" stroke="#0d9468" stroke-width="1.6"></rect><line x1="0" y1="-6.5" x2="0" y2="6.5" stroke="#0d9468" stroke-width="2.4" stroke-linecap="round"></line></g><text x="10" y="471.4" font-size="10" font-weight="600" fill="#526775">L5</text><text x="230" y="471.4" font-size="9.8" font-weight="700" text-anchor="end" fill="#64748b">0.0°</text></svg>
+            </div>
+
+            <div style="display:flex; flex-direction:column; gap:10px;">
+              <div class="svg-panel">
+                <div class="svg-panel-title">
+                  <span>Potongan Aksial (<span id="axialLevelLbl">T7</span>)</span>
+                  <span id="axialAngleLbl" style="color: rgb(13, 148, 104);">0.0° (Netral)</span>
+                </div>
+                <svg id="axialSvg" viewBox="0 0 220 145" style="width:100%; max-width:240px; height:auto;">
+          <line x1="20" y1="88" x2="200" y2="88" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4 4"></line>
+          <text x="18" y="82" font-size="9" fill="#64748b" font-weight="700">L</text>
+          <text x="196" y="82" font-size="9" fill="#64748b" font-weight="700">R</text>
+          <g transform="translate(110, 88) rotate(0)">
+            <path d="M -78 12 Q -38 -22 0 -10 Q 38 -22 78 12" fill="#0d9468" fill-opacity="0.14" stroke="#0d9468" stroke-width="2.5" stroke-linecap="round"></path>
+            <ellipse cx="0" cy="14" rx="18" ry="13" fill="#ffffff" stroke="#0d9468" stroke-width="2.2"></ellipse>
+            <line x1="0" y1="1" x2="0" y2="-24" stroke="#0d9468" stroke-width="4" stroke-linecap="round"></line>
+            <circle cx="0" cy="-24" r="3.5" fill="#0d9468"></circle>
+          </g>
+          <text x="110" y="136" font-size="10" text-anchor="middle" fill="#526775" font-weight="600">Simulasi rotasi aksial &amp; rib hump (posterior)</text>
+        </svg>
+              </div>
+
+              <div class="svg-panel" style="flex:1;">
+                <div class="svg-panel-title">
+                  <span>Grafik Profil ATR (C7 → L5)</span>
+                  <span style="font-size:10px;">Garis 5° &amp; 7°</span>
+                </div>
+                <svg id="profileSvg" viewBox="0 0 240 310" style="width:100%; max-width:260px; height:auto;"><line x1="91.86666666666667" y1="6" x2="91.86666666666667" y2="302" stroke="#f1b6bd" stroke-width="1" stroke-dasharray="3 3"></line><line x1="103.33333333333334" y1="6" x2="103.33333333333334" y2="302" stroke="#f3d28a" stroke-width="1" stroke-dasharray="3 3"></line><line x1="160.66666666666666" y1="6" x2="160.66666666666666" y2="302" stroke="#f3d28a" stroke-width="1" stroke-dasharray="3 3"></line><line x1="172.13333333333333" y1="6" x2="172.13333333333333" y2="302" stroke="#f1b6bd" stroke-width="1" stroke-dasharray="3 3"></line><line x1="132" y1="6" x2="132" y2="302" stroke="#64748b" stroke-width="1.3"></line><circle cx="132" cy="16" r="2" fill="#94a3b8"></circle><text x="6" y="19.2" font-size="9" font-weight="600" fill="#64748b">C7</text><circle cx="132" cy="32.4" r="2" fill="#94a3b8"></circle><text x="6" y="35.6" font-size="9" font-weight="600" fill="#64748b">T1</text><circle cx="132" cy="48.8" r="2" fill="#94a3b8"></circle><text x="6" y="52" font-size="9" font-weight="600" fill="#64748b">T2</text><circle cx="132" cy="65.19999999999999" r="2" fill="#94a3b8"></circle><text x="6" y="68.39999999999999" font-size="9" font-weight="600" fill="#64748b">T3</text><circle cx="132" cy="81.6" r="2" fill="#94a3b8"></circle><text x="6" y="84.8" font-size="9" font-weight="600" fill="#64748b">T4</text><circle cx="132" cy="98" r="2" fill="#94a3b8"></circle><text x="6" y="101.2" font-size="9" font-weight="600" fill="#64748b">T5</text><circle cx="132" cy="114.39999999999999" r="2" fill="#94a3b8"></circle><text x="6" y="117.6" font-size="9" font-weight="600" fill="#64748b">T6</text><circle cx="132" cy="130.79999999999998" r="2" fill="#94a3b8"></circle><text x="6" y="133.99999999999997" font-size="9" font-weight="800" fill="#074f55">T7</text><circle cx="132" cy="147.2" r="2" fill="#94a3b8"></circle><text x="6" y="150.39999999999998" font-size="9" font-weight="600" fill="#64748b">T8</text><circle cx="132" cy="163.6" r="2" fill="#94a3b8"></circle><text x="6" y="166.79999999999998" font-size="9" font-weight="600" fill="#64748b">T9</text><circle cx="132" cy="180" r="2" fill="#94a3b8"></circle><text x="6" y="183.2" font-size="9" font-weight="600" fill="#64748b">T10</text><circle cx="132" cy="196.39999999999998" r="2" fill="#94a3b8"></circle><text x="6" y="199.59999999999997" font-size="9" font-weight="600" fill="#64748b">T11</text><circle cx="132" cy="212.79999999999998" r="2" fill="#94a3b8"></circle><text x="6" y="215.99999999999997" font-size="9" font-weight="600" fill="#64748b">T12</text><circle cx="132" cy="229.2" r="2" fill="#94a3b8"></circle><text x="6" y="232.39999999999998" font-size="9" font-weight="600" fill="#64748b">L1</text><circle cx="132" cy="245.59999999999997" r="2" fill="#94a3b8"></circle><text x="6" y="248.79999999999995" font-size="9" font-weight="600" fill="#64748b">L2</text><circle cx="132" cy="262" r="2" fill="#94a3b8"></circle><text x="6" y="265.2" font-size="9" font-weight="600" fill="#64748b">L3</text><circle cx="132" cy="278.4" r="2" fill="#94a3b8"></circle><text x="6" y="281.59999999999997" font-size="9" font-weight="600" fill="#64748b">L4</text><circle cx="132" cy="294.79999999999995" r="2" fill="#94a3b8"></circle><text x="6" y="297.99999999999994" font-size="9" font-weight="600" fill="#64748b">L5</text></svg>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:12px; font-size:11px; color:var(--muted); margin-top:10px; justify-content:center;">
+            <span style="display:inline-flex; align-items:center; gap:5px;"><span class="dot" style="background:var(--ok);"></span> 0°–4° Normal</span>
+            <span style="display:inline-flex; align-items:center; gap:5px;"><span class="dot" style="background:var(--warn);"></span> 5°–6° Batas Skrining</span>
+            <span style="display:inline-flex; align-items:center; gap:5px;"><span class="dot" style="background:var(--danger);"></span> ≥7° Rujukan / Evaluasi</span>
+          </div>
+        </section>
+
+      </div>
+    </div>
+
+    <!-- Patient Info & History -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">4. Data Pasien &amp; Rekam Kunjungan</h2>
+        <div class="no-print" style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button id="btnSaveHistory" type="button" class="btn-primary btn-sm">Simpan Sesi</button>
+          <button id="btnExportCsv" type="button" class="btn-soft btn-sm">Ekspor CSV</button>
+          <button id="btnPrint" type="button" class="btn-sm">Cetak / PDF</button>
+        </div>
+      </div>
+
+      <div class="control-row" style="margin-top:0; grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));">
+        <div>
+          <label class="field-label" for="ptName">Nama / Kode Pasien</label>
+          <input id="ptName" type="text" placeholder="Contoh: A.P. (PS-018)">
+        </div>
+        <div>
+          <label class="field-label" for="ptAge">Usia (Thn)</label>
+          <input id="ptAge" type="number" min="1" max="120" placeholder="14">
+        </div>
+        <div>
+          <label class="field-label" for="ptSex">Jenis Kelamin</label>
+          <select id="ptSex">
+            <option value="P">Perempuan</option>
+            <option value="L">Laki-laki</option>
+          </select>
+        </div>
+        <div>
+          <label class="field-label" for="ptDate">Tanggal</label>
+          <input id="ptDate" type="date">
+        </div>
+      </div>
+
+      <div class="control-row" style="grid-template-columns: 1fr 1.4fr;">
+        <div>
+          <label class="field-label" for="ptExaminer">Pemeriksa / Fisioterapis</label>
+          <input id="ptExaminer" type="text" value="Ihsanul Pikri, S.Kes., Ftr.">
+        </div>
+        <div>
+          <label class="field-label" for="ptNote">Catatan Klinis</label>
+          <input id="ptNote" type="text" placeholder="Posisi Adam's forward bend, evaluasi rib hump, tindak lanjut...">
+        </div>
+      </div>
+
+      <div class="no-print" style="margin-top:14px;">
+        <label class="field-label">Riwayat Kunjungan Tersimpan (Lokal)</label>
+        <div id="historyList"><div style="font-size:12px; color:var(--muted); padding:8px; background:var(--surface-alt); border-radius:8px;">Belum ada riwayat tersimpan.</div></div>
+      </div>
+    </section>
+
+    <!-- Editable Table C7–L5 -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title">5. Tabel Pengukuran ATR per Ruas (C7–L5)</h2>
+        <span style="font-size:11px; color:var(--muted);">Klik baris untuk preview aksial • Edit angka langsung</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Ruas</th>
+              <th>Regio</th>
+              <th>ATR (°)</th>
+              <th>Arah Rotasi</th>
+              <th>Kategori (Bunnell)</th>
+            </tr>
+          </thead>
+          <tbody id="atrTableBody">
+            <tr data-row="0" class="">
+              <td><strong>C7</strong></td>
+              <td>Servikal</td>
+              <td>
+                <input class="tbl-input" type="number" min="-30" max="30" step="0.5" value="0.0" data-edit="0">
+              </td>
+              <td>Netral</td>
+              <td><span class="badge ok"><span class="dot"></span>Normal</span></td>
+            </tr>
+          
+            <tr data-row="1" class="">
+              <td><strong>T1</strong></td>
+              <td>Torakal</td>
+              <td>
+                <input class="tbl-input" type="number" min="-30" max="30" step="0.5" value="0.0" data-edit="1">
+              </td>
+              <td>Netral</td>
+              <td><span class="badge ok"><span class="dot"></span>Normal</span></td>
+            </tr>
+          
+            <tr data-row="2" class="">
+              <td><strong>T2</strong></td>
+              <td>Torakal</td>
+              <td>
+                <input class="tbl-input" type="number" min="-30" max="30" step="0.5" value="0.0" data-edit="2">
+              </td>
+              <td>Netral</td>
+              <td><span class="badge ok"><span class="dot"></span>Normal</span></td>
+            </tr>
+          
+            <tr data-row="3" class="">
+              <td><strong>T3</strong></td>
+              <td>Torakal</td>
+              <td>
+                <input class="tbl-input" type="number" min="-30" max="30" step="0.5" value="0.0" data-edit="3">
+              </td>
+              <td>Netral</td>
+              <td><span class="badge ok"><span class="dot"></span>Normal</span></td>
+            </tr>
+          
+            <tr data-row="4" class="">
+              <td><strong>T4</strong></td>
+              <td>Torakal</td>
+              <td>
+                <input class="tbl-input" type="number" min="-30" max="30" step="0.5" value="0.0" data-edit="4">
+              </td>
+              <td>Netral</td>
+              <td><span class="badge ok"><span class="dot"></span>Normal</span></td>
+            </tr>
+          
+            <tr data-row="5" class="">
+              <td><strong>T5</strong></td>
+              <td>Torakal</td>
+              <td>
+                <input class="tbl-input" type="number" min="-30" max="30" step="0.5" value="0.0" data-edit="5">
+              </td>
+              <td>Netral</td>
+              <td><span class="badge ok"><span class="dot"></span>Normal</span></td>
+            </tr>
+          
+            <tr data-row="6" class="">
+              <td><strong>T6</strong></td>
+              <td>Torakal</td>
+              <td>
+                <input class="tbl-input" type="number" min="-30" max="30" step="0.5" value="0.0" data-edit="6">
+              </td>
+              <td>Netral</td>
+              <td><span class="badge ok"><span class="dot"></span>Normal</span></td>
+            </tr>
+          
+            <tr data-row="7" class="selected-row">
+              <td><strong>T7</strong></td>
+              <td>Torakal</td>
+              <td>
+                <input class="tbl-input" type="number" min="-30" max="30" step="0.5" value="0.0" data-edit="7">
+              </td>
+              <td>Netral</td>
+              <td><span class="badge ok"><span class="dot"></span>Normal</span></td>
+            </tr>
+          
+            <tr data-row="8" class="">
+              <td><strong>T8</strong></td>
+              <td>Torakal</td>
+              <td>
+                <input class="tbl-input" type="number" min="-30" max="30" step="0.5" value="0.0" data-edit="8">
+              </td>
+              <td>Netral</td>
+              <td><span class="badge ok"><span class="dot"></span>Normal</span></td>
+            </tr>
+          
+            <tr data-row="9" class="">
+              <td><strong>T9</strong></td>
+              <td>Torakal</td>
+              <td>
+                <input class="tbl-input" type="number" min="-30" max="30" step="0.5" value="0.0" data-edit="9">
+              </td>
+              <td>Netral</td>
+              <td><span class="badge ok"><span class="dot"></span>Normal</span></td>
+            </tr>
+          
+            <tr data-row="10" class="">
+              <td><strong>T10</strong></td>
+              <td>Torakal</td>
+              <td>
+                <input class="tbl-input" type="number" min="-30" max="30" step="0.5" value="0.0" data-edit="10">
+              </td>
+              <td>Netral</td>
+              <td><span class="badge ok"><span class="dot"></span>Normal</span></td>
+            </tr>
+          
+            <tr data-row="11" class="">
+              <td><strong>T11</strong></td>
+              <td>Torakal</td>
+              <td>
+                <input class="tbl-input" type="number" min="-30" max="30" step="0.5" value="0.0" data-edit="11">
+              </td>
+              <td>Netral</td>
+              <td><span class="badge ok"><span class="dot"></span>Normal</span></td>
+            </tr>
+          
+            <tr data-row="12" class="">
+              <td><strong>T12</strong></td>
+              <td>Torakal</td>
+              <td>
+                <input class="tbl-input" type="number" min="-30" max="30" step="0.5" value="0.0" data-edit="12">
+              </td>
+              <td>Netral</td>
+              <td><span class="badge ok"><span class="dot"></span>Normal</span></td>
+            </tr>
+          
+            <tr data-row="13" class="">
+              <td><strong>L1</strong></td>
+              <td>Lumbal</td>
+              <td>
+                <input class="tbl-input" type="number" min="-30" max="30" step="0.5" value="0.0" data-edit="13">
+              </td>
+              <td>Netral</td>
+              <td><span class="badge ok"><span class="dot"></span>Normal</span></td>
+            </tr>
+          
+            <tr data-row="14" class="">
+              <td><strong>L2</strong></td>
+              <td>Lumbal</td>
+              <td>
+                <input class="tbl-input" type="number" min="-30" max="30" step="0.5" value="0.0" data-edit="14">
+              </td>
+              <td>Netral</td>
+              <td><span class="badge ok"><span class="dot"></span>Normal</span></td>
+            </tr>
+          
+            <tr data-row="15" class="">
+              <td><strong>L3</strong></td>
+              <td>Lumbal</td>
+              <td>
+                <input class="tbl-input" type="number" min="-30" max="30" step="0.5" value="0.0" data-edit="15">
+              </td>
+              <td>Netral</td>
+              <td><span class="badge ok"><span class="dot"></span>Normal</span></td>
+            </tr>
+          
+            <tr data-row="16" class="">
+              <td><strong>L4</strong></td>
+              <td>Lumbal</td>
+              <td>
+                <input class="tbl-input" type="number" min="-30" max="30" step="0.5" value="0.0" data-edit="16">
+              </td>
+              <td>Netral</td>
+              <td><span class="badge ok"><span class="dot"></span>Normal</span></td>
+            </tr>
+          
+            <tr data-row="17" class="">
+              <td><strong>L5</strong></td>
+              <td>Lumbal</td>
+              <td>
+                <input class="tbl-input" type="number" min="-30" max="30" step="0.5" value="0.0" data-edit="17">
+              </td>
+              <td>Netral</td>
+              <td><span class="badge ok"><span class="dot"></span>Normal</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="disclaimer">
+      <strong>Catatan / Disclaimer Klinis:</strong> Aplikasi <strong>FISIOTERAPI.KRI — Scoliometer Sweep C7–L5</strong> menghasilkan <em>visualisasi kurva dan rotasi skematik</em> berdasarkan pengukuran <em>Angle of Trunk Rotation</em> (ATR) permukaan saat <em>Adam's Forward Bend Test</em>. Digunakan sebagai alat bantu skrining, edukasi pasien, dan pemantauan berkala — <strong>bukan pengganti sudut Cobb radiologis (X-ray) maupun diagnosis medis definitif.</strong>
+    </div>
+
+  </main>
+
+  <div id="toast" class="">Sensor diblokir oleh iframe/browser! Unduh HTML lalu buka di Chrome.</div>
+
+  <script>
+    (() => {
+      'use strict';
+
+      const SEGMENTS = [
+        'C7',
+        'T1','T2','T3','T4','T5','T6','T7','T8','T9','T10','T11','T12',
+        'L1','L2','L3','L4','L5'
+      ];
+      const STORAGE_KEY = 'fisioterapi_kri_scolio_pixel_v3';
+
+      const state = {
+        mode: 'sensor', // 'sensor' | 'manual'
+        axisMode: 'landscape_edge',
+        smoothing: 0.30,
+        invert: false,
+        tareOffset: 0,
+        rawAngle: 0,
+        filteredAngle: 0,
+        liveAngle: 0,
+
+        // Pipeline packet counters & diagnostics
+        pktGeneric: 0,
+        pktMotion: 0,
+        pktOrient: 0,
+        activePipeline: 'none',
+        genericSensorInstance: null,
+        lastTickMs: 0,
+        hz: 0,
+        gx: 0, gy: 0, gz: 0,
+        beta: 0, gamma: 0,
+
+        values: new Array(SEGMENTS.length).fill(0),
+        selectedIdx: 7, // T7
+
+        sweepStatus: 'idle', // 'idle' | 'countdown' | 'running' | 'paused'
+        sweepStartMs: 0,
+        sweepElapsedMs: 0,
+        sweepDurationMs: 12000,
+        sweepTimer: null,
+        countdownTimer: null,
+        lastBeepIdx: -1,
+        tapIdx: 0,
+
+        history: []
+      };
+
+      const $ = (id) => document.getElementById(id);
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = $('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+      }
+
+      function clamp(v, min, max) { return Math.max(min, Math.min(max, v)); }
+
+      function getRegion(seg) {
+        if (seg === 'C7') return 'Servikal';
+        if (seg.startsWith('T')) return 'Torakal';
+        return 'Lumbal';
+      }
+
+      function classify(absVal) {
+        if (absVal >= 7) return { label: 'Rujuk / Evaluasi', short: '≥7°', color: '#c82d3f', cls: 'danger' };
+        if (absVal >= 5) return { label: 'Batas Skrining', short: '5–6°', color: '#c77d00', cls: 'warn' };
+        return { label: 'Normal', short: '0–4°', color: '#0d9468', cls: 'ok' };
+      }
+
+      function dirText(val) {
+        if (Math.abs(val) < 0.5) return 'Netral';
+        return val > 0 ? 'Kanan (R)' : 'Kiri (L)';
+      }
+
+      // ============================================================
+      // WEB AUDIO BEEP
+      // ============================================================
+      let audioCtx = null;
+      function playBeep(freq = 587.33, dur = 0.09) {
+        try {
+          if (!audioCtx) {
+            const Ctx = window.AudioContext || window.webkitAudioContext;
+            if (!Ctx) return;
+            audioCtx = new Ctx();
+          }
+          if (audioCtx.state === 'suspended') audioCtx.resume();
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.09, audioCtx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start();
+          osc.stop(audioCtx.currentTime + dur + 0.02);
+        } catch (e) {}
+      }
+
+      // ============================================================
+      // PIXEL 6 PRO 3-LAYER SENSOR ENGINE
+      // ============================================================
+      function computeGravityAngle(gx, gy, gz) {
+        const rad2deg = 180 / Math.PI;
+        switch (state.axisMode) {
+          case 'landscape_edge':
+            // Phone held on its long edge across the spine (screen upright/tilted)
+            return Math.atan2(gx, Math.hypot(gy, gz)) * rad2deg;
+          case 'portrait_edge':
+            // Phone held on its bottom short edge across the spine
+            return Math.atan2(gy, Math.hypot(gx, gz)) * rad2deg;
+          case 'flat_roll':
+            // Phone lying flat (screen facing up/horizontal), tilting left-right
+            return Math.atan2(gx, gz) * rad2deg;
+          case 'flat_pitch':
+            // Phone lying flat (screen facing up/horizontal), tilting forward-back
+            return Math.atan2(gy, gz) * rad2deg;
+          default:
+            return Math.atan2(gx, Math.hypot(gy, gz)) * rad2deg;
+        }
+      }
+
+      function computeOrientationAngle(beta, gamma) {
+        if (state.axisMode === 'portrait_edge' || state.axisMode === 'flat_pitch') {
+          return beta;
+        }
+        return gamma;
+      }
+
+      function processIncomingAngle(rawDeg, pipelineName) {
+        const now = performance.now();
+        if (state.lastTickMs > 0) {
+          const dt = now - state.lastTickMs;
+          if (dt > 0 && dt < 2000) {
+            state.hz = Math.round(1000 / dt);
+          }
+        }
+        state.lastTickMs = now;
+        state.activePipeline = pipelineName;
+        state.rawAngle = rawDeg;
+
+        // Low-pass filter
+        state.filteredAngle = state.filteredAngle + state.smoothing * (rawDeg - state.filteredAngle);
+
+        let calibrated = state.filteredAngle - state.tareOffset;
+        if (state.invert) calibrated = -calibrated;
+
+        if (state.mode === 'sensor') {
+          updateLiveAngle(clamp(calibrated, -30, 30));
+        }
+        updateDiagnosticsUI();
+      }
+
+      function updateDiagnosticsUI() {
+        $('pipeStatGeneric').textContent = `pkt: ${state.pktGeneric}`;
+        $('pipeStatMotion').textContent = `pkt: ${state.pktMotion}`;
+        $('pipeStatOrient').textContent = `pkt: ${state.pktOrient}`;
+
+        $('pipeCardGeneric').classList.toggle('active-pipe', state.activePipeline === 'generic');
+        $('pipeCardMotion').classList.toggle('active-pipe', state.activePipeline === 'motion');
+        $('pipeCardOrient').classList.toggle('active-pipe', state.activePipeline === 'orient');
+
+        $('rawGx').textContent = state.gx.toFixed(2);
+        $('rawGy').textContent = state.gy.toFixed(2);
+        $('rawGz').textContent = state.gz.toFixed(2);
+        $('rawBeta').textContent = state.beta.toFixed(1);
+        $('rawGamma').textContent = state.gamma.toFixed(1);
+        $('rawHz').textContent = `${state.hz} Hz`;
+
+        const totalPkts = state.pktGeneric + state.pktMotion + state.pktOrient;
+        if (totalPkts > 0 && state.mode === 'sensor') {
+          $('sensorBadge').className = 'badge ok';
+          $('sensorBadgeText').textContent = `Aktif (${state.activePipeline.toUpperCase()})`;
+          $('pipeStatusMsg').textContent = `Streaming (${state.hz} Hz)`;
+          $('pipeStatusMsg').style.color = '#5eead4';
+        }
+      }
+
+      // Layer 1: Generic Sensor API (GravitySensor -> Accelerometer)
+      function startGenericSensorLayer() {
+        if (state.genericSensorInstance) {
+          try { state.genericSensorInstance.stop(); } catch (e) {}
+          state.genericSensorInstance = null;
+        }
+
+        const SensorCtor = window.GravitySensor || window.Accelerometer;
+        if (!SensorCtor) {
+          $('pipeStatGeneric').textContent = 'Tidak didukung';
+          return;
+        }
+
+        try {
+          const sensor = new SensorCtor({ frequency: 30 });
+          sensor.addEventListener('reading', () => {
+            state.pktGeneric++;
+            state.gx = sensor.x || 0;
+            state.gy = sensor.y || 0;
+            state.gz = sensor.z || 0;
+            const deg = computeGravityAngle(state.gx, state.gy, state.gz);
+            processIncomingAngle(deg, 'generic');
+          });
+          sensor.addEventListener('error', (ev) => {
+            const errName = ev && ev.error ? ev.error.name : 'Blocked';
+            $('pipeStatGeneric').textContent = errName;
+            if (errName === 'SecurityError' || errName === 'NotAllowedError') {
+              $('envWarning').classList.remove('hidden');
+            }
+          });
+          sensor.start();
+          state.genericSensorInstance = sensor;
+        } catch (err) {
+          $('pipeStatGeneric').textContent = err.name || 'Error';
+          $('envWarning').classList.remove('hidden');
+        }
+      }
+
+      // Layer 2: devicemotion
+      function handleDeviceMotion(e) {
+        const g = e.accelerationIncludingGravity;
+        if (!g) return;
+        const x = typeof g.x === 'number' ? g.x : 0;
+        const y = typeof g.y === 'number' ? g.y : 0;
+        const z = typeof g.z === 'number' ? g.z : 0;
+        if (x === 0 && y === 0 && z === 0) return;
+
+        state.pktMotion++;
+        if (state.pktGeneric === 0) {
+          state.gx = x; state.gy = y; state.gz = z;
+          const deg = computeGravityAngle(x, y, z);
+          processIncomingAngle(deg, 'motion');
+        } else {
+          updateDiagnosticsUI();
+        }
+      }
+
+      // Layer 3: deviceorientation / deviceorientationabsolute
+      function handleDeviceOrientation(e) {
+        if (typeof e.beta !== 'number' && typeof e.gamma !== 'number') return;
+        state.pktOrient++;
+        state.beta = typeof e.beta === 'number' ? e.beta : 0;
+        state.gamma = typeof e.gamma === 'number' ? e.gamma : 0;
+
+        if (state.pktGeneric === 0 && state.pktMotion === 0) {
+          const deg = computeOrientationAngle(state.beta, state.gamma);
+          processIncomingAngle(deg, 'orient');
+        } else {
+          updateDiagnosticsUI();
+        }
+      }
+
+      async function activateAllSensors() {
+        setModeUI('sensor');
+
+        // Request permissions if iOS or Permissions API exists
+        try {
+          if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+            await DeviceMotionEvent.requestPermission();
+          }
+          if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') {
+            await DeviceOrientationEvent.requestPermission();
+          }
+        } catch (e) {}
+
+        // Layer 1
+        startGenericSensorLayer();
+
+        // Layer 2 & 3
+        window.removeEventListener('devicemotion', handleDeviceMotion, true);
+        window.removeEventListener('deviceorientationabsolute', handleDeviceOrientation, true);
+        window.removeEventListener('deviceorientation', handleDeviceOrientation, true);
+
+        window.addEventListener('devicemotion', handleDeviceMotion, true);
+        window.addEventListener('deviceorientationabsolute', handleDeviceOrientation, true);
+        window.addEventListener('deviceorientation', handleDeviceOrientation, true);
+
+        // Check after 1.2s if packets arrived
+        setTimeout(() => {
+          const total = state.pktGeneric + state.pktMotion + state.pktOrient;
+          if (total === 0) {
+            $('pipeStatusMsg').textContent = '0 Paket (Diblokir Sandbox/Chrome)';
+            $('pipeStatusMsg').style.color = '#fca5a5';
+            $('sensorBadge').className = 'badge danger';
+            $('sensorBadgeText').textContent = 'Sensor Diblokir';
+            $('envWarning').classList.remove('hidden');
+            showToast('Sensor diblokir oleh iframe/browser! Unduh HTML lalu buka di Chrome.');
+          }
+        }, 1200);
+      }
+
+      function setModeUI(mode) {
+        state.mode = mode;
+        $('tabSensor').classList.toggle('active', mode === 'sensor');
+        $('tabManual').classList.toggle('active', mode === 'manual');
+        $('sensorControls').classList.toggle('hidden', mode !== 'sensor');
+        $('manualControls').classList.toggle('hidden', mode !== 'manual');
+        if (mode === 'manual') {
+          $('sensorBadge').className = 'badge';
+          $('sensorBadgeText').textContent = 'Mode Simulasi';
+        }
+      }
+
+      // ============================================================
+      // LIVE DIAL
+      // ============================================================
+      function updateLiveAngle(deg) {
+        const rounded = Math.round(clamp(deg, -30, 30) * 2) / 2;
+        state.liveAngle = rounded;
+        const absVal = Math.abs(rounded);
+        const sev = classify(absVal);
+
+        const elAngle = $('liveAngle');
+        elAngle.textContent = `${rounded > 0 ? '+' : ''}${rounded.toFixed(1)}°`;
+        elAngle.style.color = sev.color;
+
+        const elDir = $('liveDir');
+        elDir.textContent = `${dirText(rounded)} • ${sev.label}`;
+        elDir.style.color = sev.color;
+
+        const t = (rounded + 30) / 60;
+        const x = (1 - t) * (1 - t) * 24 + 2 * (1 - t) * t * 160 + t * t * 296;
+        const y = (1 - t) * (1 - t) * 30 + 2 * (1 - t) * t * 100 + t * t * 30;
+        const bubble = $('dialBubble');
+        bubble.setAttribute('cx', x.toFixed(1));
+        bubble.setAttribute('cy', y.toFixed(1));
+        bubble.setAttribute('fill', sev.color);
+      }
+
+      // ============================================================
+      // SWEEP ENGINE (AUTO-SWEEP WITH 3-2-1 COUNTDOWN & TAP-PER-RUAS)
+      // ============================================================
+      function startSweep() {
+        const mode = $('sweepMode').value;
+        if (mode === 'tap') {
+          showToast(`Mode Tap-per-Ruas aktif. Tekan "Rekam Ruas (${SEGMENTS[state.tapIdx]}) & Lanjut".`);
+          return;
+        }
+        if (state.sweepStatus === 'running' || state.sweepStatus === 'countdown') return;
+
+        if (state.sweepStatus === 'paused') {
+          beginSweepLoop();
+          return;
+        }
+
+        // 3-2-1 Countdown so therapist can steady the phone at C7
+        state.sweepStatus = 'countdown';
+        $('btnStartSweep').disabled = true;
+        $('btnStopSweep').disabled = false;
+        let count = 3;
+        $('sweepStateBadge').className = 'badge warn';
+        $('sweepStateBadge').textContent = `Siap: ${count}...`;
+        $('sweepHint').textContent = `Posisikan HP tepat di C7. Mulai dalam ${count} detik...`;
+        playBeep(440, 0.08);
+
+        state.countdownTimer = setInterval(() => {
+          count--;
+          if (count > 0) {
+            $('sweepStateBadge').textContent = `Siap: ${count}...`;
+            $('sweepHint').textContent = `Posisikan HP tepat di C7. Mulai dalam ${count} detik...`;
+            playBeep(440, 0.08);
+          } else {
+            clearInterval(state.countdownTimer);
+            state.sweepElapsedMs = 0;
+            state.lastBeepIdx = -1;
+            state.sweepDurationMs = (parseInt($('sweepDuration').value, 10) || 12) * 1000;
+            beginSweepLoop();
+          }
+        }, 850);
+      }
+
+      function beginSweepLoop() {
+        state.sweepStatus = 'running';
+        state.sweepStartMs = performance.now() - state.sweepElapsedMs;
+        $('sweepStateBadge').className = 'badge ok';
+        $('sweepStateBadge').textContent = 'Merekam...';
+        $('btnStartSweep').disabled = true;
+        $('btnPauseSweep').disabled = false;
+        $('btnStopSweep').disabled = false;
+        $('sweepHint').textContent = 'Geser HP perlahan ke bawah dari C7 menuju L5...';
+
+        state.sweepTimer = setInterval(() => {
+          state.sweepElapsedMs = performance.now() - state.sweepStartMs;
+          const pct = clamp(state.sweepElapsedMs / state.sweepDurationMs, 0, 1);
+          const idx = Math.min(SEGMENTS.length - 1, Math.floor(pct * SEGMENTS.length));
+
+          $('sweepProgress').style.width = `${Math.round(pct * 100)}%`;
+          $('activeSegPill').textContent = SEGMENTS[idx];
+          $('tapSegName').textContent = SEGMENTS[idx];
+
+          state.values[idx] = state.liveAngle;
+          state.selectedIdx = idx;
+
+          if (idx !== state.lastBeepIdx) {
+            state.lastBeepIdx = idx;
+            playBeep(620, 0.07);
+            renderAll();
+          } else {
+            renderSpineSvg(idx);
+            renderAxialSvg();
+            renderProfileSvg(idx);
+          }
+
+          if (pct >= 1) {
+            finishSweep(true);
+          }
+        }, 55);
+      }
+
+      function pauseSweep() {
+        if (state.sweepStatus !== 'running') return;
+        clearInterval(state.sweepTimer);
+        state.sweepStatus = 'paused';
+        $('sweepStateBadge').className = 'badge warn';
+        $('sweepStateBadge').textContent = 'Dijeda';
+        $('btnStartSweep').disabled = false;
+        $('btnStartSweep').textContent = 'Lanjutkan Sweep';
+        $('btnPauseSweep').disabled = true;
+      }
+
+      function finishSweep(completed = false) {
+        clearInterval(state.countdownTimer);
+        clearInterval(state.sweepTimer);
+        state.sweepStatus = 'idle';
+        state.sweepElapsedMs = 0;
+        $('btnStartSweep').disabled = false;
+        $('btnStartSweep').textContent = 'Mulai Auto-Sweep';
+        $('btnPauseSweep').disabled = true;
+        $('btnStopSweep').disabled = true;
+        $('sweepStateBadge').className = completed ? 'badge ok' : 'badge';
+        $('sweepStateBadge').textContent = completed ? 'Selesai' : 'Dihentikan';
+        if (completed) {
+          playBeep(880, 0.22);
+          $('sweepHint').textContent = 'Sweep C7–L5 selesai direkam!';
+          showToast('Sweep C7–L5 selesai direkam!');
+        } else {
+          $('sweepHint').textContent = 'Sweep dihentikan.';
+        }
+        renderAll();
+      }
+
+      function tapRecordSegment() {
+        const idx = state.tapIdx;
+        state.values[idx] = state.liveAngle;
+        state.selectedIdx = idx;
+        playBeep(idx === SEGMENTS.length - 1 ? 880 : 620, 0.09);
+
+        const nextIdx = (idx + 1) % SEGMENTS.length;
+        state.tapIdx = nextIdx;
+        $('activeSegPill').textContent = SEGMENTS[nextIdx];
+        $('tapSegName').textContent = SEGMENTS[nextIdx];
+        $('sweepProgress').style.width = `${Math.round(((idx + 1) / SEGMENTS.length) * 100)}%`;
+        $('sweepHint').textContent = `${SEGMENTS[idx]} direkam (${state.values[idx].toFixed(1)}°). Geser ke ${SEGMENTS[nextIdx]}.`;
+        renderAll();
+      }
+
+      function resetSweep() {
+        clearInterval(state.countdownTimer);
+        clearInterval(state.sweepTimer);
+        state.sweepStatus = 'idle';
+        state.sweepElapsedMs = 0;
+        state.tapIdx = 0;
+        state.values = new Array(SEGMENTS.length).fill(0);
+        $('sweepProgress').style.width = '0%';
+        $('activeSegPill').textContent = 'C7';
+        $('tapSegName').textContent = 'C7';
+        $('btnStartSweep').disabled = false;
+        $('btnStartSweep').textContent = 'Mulai Auto-Sweep';
+        $('btnPauseSweep').disabled = true;
+        $('btnStopSweep').disabled = true;
+        $('sweepStateBadge').className = 'badge';
+        $('sweepStateBadge').textContent = 'Siap';
+        $('sweepHint').textContent = 'Data ruas direset ke 0.0°.';
+        renderAll();
+        showToast('Sweep direset ke 0.0°.');
+      }
+
+      // ============================================================
+      // VISUALIZATIONS (POSTERIOR SVG, AXIAL SVG, PROFILE SVG)
+      // ============================================================
+      function computeOffsets() {
+        return state.values.map((_, i) => {
+          const prev = i > 0 ? state.values[i - 1] : 0;
+          const curr = state.values[i];
+          const next = i < state.values.length - 1 ? state.values[i + 1] : 0;
+          const smooth = prev * 0.22 + curr * 0.56 + next * 0.22;
+          return smooth * 2.9;
+        });
+      }
+
+      function renderSpineSvg(activeIdx = -1) {
+        const svg = $('spineSvg');
+        const cx = 120;
+        const topY = 22;
+        const stepY = 26.2;
+        const offsets = computeOffsets();
+
+        let h = `<line x1="${cx}" y1="10" x2="${cx}" y2="${topY + stepY * (SEGMENTS.length - 1) + 12}" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4 4" />`;
+
+        let pathD = '';
+        SEGMENTS.forEach((_, i) => {
+          const x = cx + offsets[i];
+          const y = topY + i * stepY;
+          pathD += (i === 0 ? `M ${x} ${y}` : ` L ${x} ${y}`);
+        });
+        h += `<path d="${pathD}" fill="none" stroke="#0b6e75" stroke-width="3" opacity="0.38" stroke-linecap="round" />`;
+
+        SEGMENTS.forEach((seg, i) => {
+          const val = state.values[i];
+          const sev = classify(Math.abs(val));
+          const x = cx + offsets[i];
+          const y = topY + i * stepY;
+          const w = seg === 'C7' ? 22 : seg.startsWith('T') ? 26 : 32;
+          const hh = seg === 'C7' ? 13 : seg.startsWith('T') ? 15 : 17;
+          const isSel = i === state.selectedIdx || i === activeIdx;
+          const tickShift = clamp(val * 0.65, -10, 10);
+
+          h += `<g transform="translate(${x},${y})" style="cursor:pointer" data-seg-idx="${i}">`;
+          if (isSel) {
+            h += `<rect x="${-w/2 - 4}" y="${-hh/2 - 3}" width="${w + 8}" height="${hh + 6}" rx="6" fill="#e1f4f5" stroke="#0b6e75" stroke-width="1.5" />`;
+          }
+          h += `<rect x="${-w/2}" y="${-hh/2}" width="${w}" height="${hh}" rx="4.5" fill="${sev.color}" fill-opacity="0.18" stroke="${sev.color}" stroke-width="${isSel ? 2.2 : 1.6}" />`;
+          h += `<line x1="${tickShift}" y1="${-hh/2 + 2}" x2="${tickShift}" y2="${hh/2 - 2}" stroke="${sev.color}" stroke-width="2.4" stroke-linecap="round" />`;
+          h += `</g>`;
+
+          h += `<text x="10" y="${y + 4}" font-size="10" font-weight="${isSel ? '800' : '600'}" fill="${isSel ? '#074f55' : '#526775'}">${seg}</text>`;
+          h += `<text x="230" y="${y + 4}" font-size="9.8" font-weight="700" text-anchor="end" fill="${Math.abs(val) >= 5 ? sev.color : '#64748b'}">${val > 0 ? '+' : ''}${val.toFixed(1)}°</text>`;
+        });
+
+        svg.innerHTML = h;
+        svg.querySelectorAll('g[data-seg-idx]').forEach(g => {
+          g.addEventListener('click', () => {
+            state.selectedIdx = parseInt(g.getAttribute('data-seg-idx'), 10);
+            renderAll();
+          });
+        });
+      }
+
+      function renderAxialSvg() {
+        const idx = state.selectedIdx;
+        const seg = SEGMENTS[idx];
+        const val = state.values[idx];
+        const sev = classify(Math.abs(val));
+
+        $('axialLevelLbl').textContent = seg;
+        $('axialAngleLbl').textContent = `${val > 0 ? '+' : ''}${val.toFixed(1)}° (${dirText(val)})`;
+        $('axialAngleLbl').style.color = sev.color;
+
+        const svg = $('axialSvg');
+        const rot = clamp(val * 1.4, -35, 35);
+        svg.innerHTML = `
+          <line x1="20" y1="88" x2="200" y2="88" stroke="#cbd5e1" stroke-width="1.5" stroke-dasharray="4 4" />
+          <text x="18" y="82" font-size="9" fill="#64748b" font-weight="700">L</text>
+          <text x="196" y="82" font-size="9" fill="#64748b" font-weight="700">R</text>
+          <g transform="translate(110, 88) rotate(${rot})">
+            <path d="M -78 12 Q -38 -22 0 -10 Q 38 -22 78 12" fill="${sev.color}" fill-opacity="0.14" stroke="${sev.color}" stroke-width="2.5" stroke-linecap="round" />
+            <ellipse cx="0" cy="14" rx="18" ry="13" fill="#ffffff" stroke="${sev.color}" stroke-width="2.2" />
+            <line x1="0" y1="1" x2="0" y2="-24" stroke="${sev.color}" stroke-width="4" stroke-linecap="round" />
+            <circle cx="0" cy="-24" r="3.5" fill="${sev.color}" />
+          </g>
+          <text x="110" y="136" font-size="10" text-anchor="middle" fill="#526775" font-weight="600">Simulasi rotasi aksial &amp; rib hump (posterior)</text>
+        `;
+      }
+
+      function renderProfileSvg(activeIdx = -1) {
+        const svg = $('profileSvg');
+        const cx = 132;
+        const topY = 16;
+        const stepY = 16.4;
+        const halfW = 86;
+
+        let h = '';
+        [-7, -5, 5, 7].forEach(d => {
+          const x = cx + (d / 15) * halfW;
+          const col = Math.abs(d) >= 7 ? '#f1b6bd' : '#f3d28a';
+          h += `<line x1="${x}" y1="6" x2="${x}" y2="302" stroke="${col}" stroke-width="1" stroke-dasharray="3 3" />`;
+        });
+        h += `<line x1="${cx}" y1="6" x2="${cx}" y2="302" stroke="#64748b" stroke-width="1.3" />`;
+
+        SEGMENTS.forEach((seg, i) => {
+          const val = state.values[i];
+          const absV = Math.abs(val);
+          const sev = classify(absV);
+          const y = topY + i * stepY;
+          const w = Math.max(2, (clamp(absV, 0, 15) / 15) * halfW);
+          const x = val >= 0 ? cx : cx - w;
+          const isSel = i === state.selectedIdx || i === activeIdx;
+
+          if (absV > 0) {
+            h += `<rect x="${x}" y="${y - 4.5}" width="${w}" height="9" rx="2.5" fill="${sev.color}" opacity="${isSel ? 1 : 0.8}" />`;
+          } else {
+            h += `<circle cx="${cx}" cy="${y}" r="2" fill="#94a3b8" />`;
+          }
+          h += `<text x="6" y="${y + 3.2}" font-size="9" font-weight="${isSel ? '800' : '600'}" fill="${isSel ? '#074f55' : '#64748b'}">${seg}</text>`;
+        });
+
+        svg.innerHTML = h;
+      }
+
+      function renderSummaryAndTable() {
+        let maxAbs = 0;
+        let tMax = 0, tIdx = 1;
+        let lMax = 0, lIdx = 13;
+
+        state.values.forEach((v, i) => {
+          const a = Math.abs(v);
+          if (a > maxAbs) maxAbs = a;
+          if (i >= 1 && i <= 12 && a > tMax) { tMax = a; tIdx = i; }
+          if (i >= 13 && a > lMax) { lMax = a; lIdx = i; }
+        });
+
+        const sev = classify(maxAbs);
+        $('kpiPeak').textContent = `${maxAbs.toFixed(1)}°`;
+        $('kpiThoracic').textContent = tMax > 0 ? `${SEGMENTS[tIdx]} ${state.values[tIdx] > 0 ? 'R' : 'L'} ${tMax.toFixed(1)}°` : '-';
+        $('kpiLumbar').textContent = lMax > 0 ? `${SEGMENTS[lIdx]} ${state.values[lIdx] > 0 ? 'R' : 'L'} ${lMax.toFixed(1)}°` : '-';
+        $('severityBadge').className = `badge ${sev.cls}`;
+        $('severityBadge').textContent = `${sev.label} (${sev.short})`;
+
+        const tbody = $('atrTableBody');
+        tbody.innerHTML = SEGMENTS.map((seg, i) => {
+          const val = state.values[i];
+          const s = classify(Math.abs(val));
+          return `
+            <tr data-row="${i}" class="${i === state.selectedIdx ? 'selected-row' : ''}">
+              <td><strong>${seg}</strong></td>
+              <td>${getRegion(seg)}</td>
+              <td>
+                <input class="tbl-input" type="number" min="-30" max="30" step="0.5" value="${val.toFixed(1)}" data-edit="${i}" />
+              </td>
+              <td>${dirText(val)}</td>
+              <td><span class="badge ${s.cls}"><span class="dot"></span>${s.label}</span></td>
+            </tr>
+          `;
+        }).join('');
+
+        tbody.querySelectorAll('tr[data-row]').forEach(tr => {
+          tr.addEventListener('click', (e) => {
+            if (e.target.tagName === 'INPUT') return;
+            state.selectedIdx = parseInt(tr.getAttribute('data-row'), 10);
+            renderAll();
+          });
+        });
+
+        tbody.querySelectorAll('input[data-edit]').forEach(inp => {
+          inp.addEventListener('change', (e) => {
+            const i = parseInt(e.target.getAttribute('data-edit'), 10);
+            const v = parseFloat(e.target.value);
+            state.values[i] = isNaN(v) ? 0 : clamp(Math.round(v * 2) / 2, -30, 30);
+            state.selectedIdx = i;
+            renderAll();
+          });
+        });
+      }
+
+      function renderAll() {
+        renderSpineSvg();
+        renderAxialSvg();
+        renderProfileSvg();
+        renderSummaryAndTable();
+      }
+
+      // ============================================================
+      // STANDALONE HTML EXPORT / COPY (BYPASSES IFRAME SANDBOX)
+      // ============================================================
+      function getFullHtmlDocument() {
+        return '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+      }
+
+      function downloadStandaloneHtml() {
+        const blob = new Blob([getFullHtmlDocument()], { type: 'text/html;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'FISIOTERAPI_KRI_Scoliometer_Sweep.html';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('File HTML diunduh! Buka file tersebut langsung di aplikasi Chrome.');
+      }
+
+      function copyStandaloneHtml() {
+        const ta = document.createElement('textarea');
+        ta.value = getFullHtmlDocument();
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Kode HTML lengkap disalin ke clipboard!');
+        } catch (e) {
+          showToast('Gagal menyalin otomatis. Gunakan tombol Unduh HTML.');
+        }
+        ta.remove();
+      }
+
+      // ============================================================
+      // HISTORY & CSV
+      // ============================================================
+      function loadHistory() {
+        try {
+          state.history = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+        } catch (e) {
+          state.history = [];
+        }
+        renderHistory();
+      }
+
+      function saveHistory() {
+        const name = $('ptName').value.trim() || 'Pasien Tanpa Nama';
+        const age = $('ptAge').value.trim();
+        const sex = $('ptSex').value;
+        const date = $('ptDate').value || new Date().toISOString().split('T')[0];
+        const examiner = $('ptExaminer').value.trim();
+        const note = $('ptNote').value.trim();
+
+        let maxAbs = 0, maxIdx = 0;
+        state.values.forEach((v, i) => {
+          if (Math.abs(v) > maxAbs) { maxAbs = Math.abs(v); maxIdx = i; }
+        });
+
+        state.history.unshift({
+          id: 'h_' + Date.now(),
+          name, age, sex, date, examiner, note,
+          values: [...state.values],
+          peak: maxAbs,
+          apex: SEGMENTS[maxIdx] + (state.values[maxIdx] > 0 ? ' R' : state.values[maxIdx] < 0 ? ' L' : '')
+        });
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.history));
+        renderHistory();
+        showToast(`Sesi "${name}" tersimpan.`);
+      }
+
+      function renderHistory() {
+        const wrap = $('historyList');
+        if (!state.history.length) {
+          wrap.innerHTML = `<div style="font-size:12px; color:var(--muted); padding:8px; background:var(--surface-alt); border-radius:8px;">Belum ada riwayat tersimpan.</div>`;
+          return;
+        }
+        wrap.innerHTML = state.history.map(item => `
+          <div class="history-item">
+            <div>
+              <div style="font-weight:700; font-size:13px;">${item.name.replace(/</g,'&lt;')} <span style="font-weight:500; color:var(--muted); font-size:11.5px;">${item.date}</span></div>
+              <div style="font-size:11.5px; color:var(--muted);">Peak ATR: <strong>${item.peak.toFixed(1)}°</strong> (${item.apex})</div>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn-sm btn-soft" data-load="${item.id}">Muat</button>
+              <button type="button" class="btn-sm" data-del="${item.id}" style="color:var(--danger);">Hapus</button>
+            </div>
+          </div>
+        `).join('');
+
+        wrap.querySelectorAll('button[data-load]').forEach(b => {
+          b.addEventListener('click', () => {
+            const it = state.history.find(x => x.id === b.getAttribute('data-load'));
+            if (!it) return;
+            state.values = [...it.values];
+            $('ptName').value = it.name;
+            $('ptAge').value = it.age || '';
+            $('ptSex').value = it.sex || 'P';
+            $('ptDate').value = it.date;
+            $('ptExaminer').value = it.examiner || 'Ihsanul Pikri, S.Kes., Ftr.';
+            $('ptNote').value = it.note || '';
+            renderAll();
+            showToast(`Riwayat "${it.name}" dimuat.`);
+          });
+        });
+
+        wrap.querySelectorAll('button[data-del]').forEach(b => {
+          b.addEventListener('click', () => {
+            const id = b.getAttribute('data-del');
+            state.history = state.history.filter(x => x.id !== id);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state.history));
+            renderHistory();
+            showToast('Riwayat dihapus.');
+          });
+        });
+      }
+
+      function exportCsv() {
+        const name = ($('ptName').value.trim() || 'pasien').replace(/\s+/g, '_');
+        const date = $('ptDate').value || new Date().toISOString().split('T')[0];
+        const rows = [['Ruas','Regio','ATR_Derajat','Arah','Kategori']];
+        SEGMENTS.forEach((seg, i) => {
+          const v = state.values[i];
+          rows.push([seg, getRegion(seg), v.toFixed(1), dirText(v), classify(Math.abs(v)).label]);
+        });
+        const csv = 'data:text/csv;charset=utf-8,' + rows.map(r => r.join(',')).join('\n');
+        const a = document.createElement('a');
+        a.href = encodeURI(csv);
+        a.download = `ATR_FISIOTERAPI_KRI_${name}_${date}.csv`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        showToast('File CSV diunduh.');
+      }
+
+      function loadSampleSCurve() {
+        state.values = [0, 0.5, 1.5, 3, 5, 7, 8.5, 9.0, 7.5, 5.5, 3, 1, -1, -4, -7.0, -6.0, -3.5, -1];
+        state.selectedIdx = 7;
+        if (!$('ptName').value.trim()) $('ptName').value = 'Contoh Kurva S (T7 R 9°, L2 L 7°)';
+        renderAll();
+        showToast('Contoh Kurva S dimuat.');
+      }
+
+      // ============================================================
+      // INIT & EVENTS
+      // ============================================================
+      $('ptDate').value = new Date().toISOString().split('T')[0];
+
+      // Auto-detect iframe sandbox or insecure origin
+      const inIframe = (window.self !== window.top);
+      if (inIframe || !window.isSecureContext) {
+        $('envWarning').classList.remove('hidden');
+      }
+
+      $('tabSensor').addEventListener('click', () => setModeUI('sensor'));
+      $('tabManual').addEventListener('click', () => setModeUI('manual'));
+      $('btnEnableSensor').addEventListener('click', activateAllSensors);
+      $('btnTare').addEventListener('click', () => {
+        state.tareOffset = state.filteredAngle;
+        updateLiveAngle(0);
+        showToast('Kalibrasi 0° (Tare) berhasil.');
+      });
+      $('btnResetCal').addEventListener('click', () => {
+        state.tareOffset = 0;
+        showToast('Kalibrasi 0° direset.');
+      });
+      $('axisMode').addEventListener('change', (e) => {
+        state.axisMode = e.target.value;
+        state.tareOffset = 0;
+        showToast(`Posisi HP: ${e.target.options[e.target.selectedIndex].text}`);
+      });
+      $('smoothSlider').addEventListener('input', (e) => {
+        state.smoothing = parseFloat(e.target.value);
+        $('smoothVal').textContent = state.smoothing.toFixed(2);
+      });
+      $('btnInvert').addEventListener('click', () => {
+        state.invert = !state.invert;
+        $('invertState').textContent = state.invert ? 'ON' : 'OFF';
+        showToast(`Invert Arah (L/R): ${state.invert ? 'ON' : 'OFF'}`);
+      });
+
+      $('manualSlider').addEventListener('input', (e) => {
+        if (state.mode !== 'manual') setModeUI('manual');
+        updateLiveAngle(parseFloat(e.target.value));
+      });
+      $('btnManualZero').addEventListener('click', () => {
+        $('manualSlider').value = 0;
+        updateLiveAngle(0);
+      });
+
+      $('sweepMode').addEventListener('change', (e) => {
+        $('durationWrap').style.opacity = e.target.value === 'auto' ? '1' : '0.45';
+      });
+      $('btnStartSweep').addEventListener('click', startSweep);
+      $('btnPauseSweep').addEventListener('click', pauseSweep);
+      $('btnStopSweep').addEventListener('click', () => finishSweep(false));
+      $('btnResetSweep').addEventListener('click', resetSweep);
+      $('btnTapRecord').addEventListener('click', tapRecordSegment);
+
+      $('btnDownloadHtml').addEventListener('click', downloadStandaloneHtml);
+      $('btnDownloadHtml2').addEventListener('click', downloadStandaloneHtml);
+      $('btnCopyHtml').addEventListener('click', copyStandaloneHtml);
+      $('btnSampleCurve').addEventListener('click', loadSampleSCurve);
+      $('btnSaveHistory').addEventListener('click', saveHistory);
+      $('btnExportCsv').addEventListener('click', exportCsv);
+      $('btnPrint').addEventListener('click', () => window.print());
+      $('btnPrintTop').addEventListener('click', () => window.print());
+
+      loadHistory();
+      updateLiveAngle(0);
+      renderAll();
+
+      // Auto-attempt sensor startup on load for Chrome Android
+      activateAllSensors();
+    })();
+  </script>
+
+
+      <script>
+        (function() {
+          // The root element's background fills the whole page. As in CSS,
+          // the body's background is used when the root element has none.
+          function getPageBackgroundColor() {
+            var docStyle = window.getComputedStyle(document.documentElement);
+            var color = docStyle.backgroundColor;
+            if ((color === 'rgba(0, 0, 0, 0)' || color === 'transparent') &&
+                docStyle.backgroundImage === 'none' && document.body) {
+              color = window.getComputedStyle(document.body).backgroundColor;
+            }
+            return color || '';
+          }
+
+          var lastReportedColor = '';
+          function reportBackgroundColor() {
+            try {
+              var color = getPageBackgroundColor();
+              if (color === lastReportedColor) return;
+              lastReportedColor = color;
+              window.parent.postMessage({
+                type: 'ATARI_CODE_EMBED_BACKGROUND_COLOR',
+                backgroundColor: color
+              }, '*');
+            } catch (e) {}
+          }
+
+          // The page background usually changes through an attribute on html
+          // or body (for example a theme class), a style sheet in head, or the
+          // system color scheme.
+          if (typeof MutationObserver !== 'undefined') {
+            var observer = new MutationObserver(reportBackgroundColor);
+            observer.observe(document.documentElement, {attributes: true});
+            if (document.body) {
+              observer.observe(document.body, {attributes: true});
+            }
+            if (document.head) {
+              observer.observe(document.head, {
+                attributes: true,
+                childList: true,
+                subtree: true,
+                characterData: true
+              });
+            }
+          }
+          var colorSchemeQuery =
+              window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)');
+          if (colorSchemeQuery && colorSchemeQuery.addEventListener) {
+            colorSchemeQuery.addEventListener('change', reportBackgroundColor);
+          }
+          window.addEventListener('load', reportBackgroundColor);
+          window.addEventListener('transitionend', reportBackgroundColor);
+          window.addEventListener('animationend', reportBackgroundColor);
+          reportBackgroundColor();
+        })();
+      </script>
+    </body></html>
