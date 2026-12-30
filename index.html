@@ -13,7 +13,7 @@
     * { box-sizing: border-box; }
     body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.45; }
     header { background: linear-gradient(135deg, #0f766e, #134e4a); color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 20; }
-    header .wrap { max-width: 1240px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+    header .wrap { max-width: 1260px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
     header h1 { margin: 0; font-size: 1.05rem; }
     header p { margin: 2px 0 0; font-size: .8rem; opacity: .9; }
     .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -21,15 +21,18 @@
     button { cursor: pointer; font-weight: 600; }
     button.primary { background: var(--brand); color: #fff; border-color: var(--brand); }
     button.ghost { background: rgba(255,255,255,.15); color: #fff; border-color: rgba(255,255,255,.35); }
-    main { max-width: 1240px; margin: 16px auto 40px; padding: 0 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; }
+    main { max-width: 1260px; margin: 16px auto 40px; padding: 0 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; }
     .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
     .card h2 { margin: 0 0 10px; font-size: .98rem; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
     .badge { font-size: .74rem; padding: 3px 8px; border-radius: 999px; background: #e6f4f1; color: var(--brand-dark); font-weight: 700; white-space: nowrap; }
+    .badge.ok { background: #dcfce7; color: var(--ok); }
+    .badge.warn { background: #fef3c7; color: var(--warn); }
+    .badge.bad { background: #fee2e2; color: var(--bad); }
     .diag { background: #0f172a; color: #e2e8f0; border-radius: 10px; padding: 10px; font-family: ui-monospace, monospace; font-size: .75rem; margin-bottom: 10px; }
     .diag-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 6px; }
     .diag-box { background: rgba(255,255,255,.08); padding: 6px; border-radius: 6px; }
-    .readout { text-align: center; padding: 10px 6px; border: 1px solid var(--line); border-radius: 10px; background: #f8fafc; margin: 10px 0; }
-    .deg { font-size: 2.3rem; font-weight: 800; line-height: 1.1; }
+    .meter-box { border: 1px solid var(--line); border-radius: 12px; background: #f8fafc; padding: 8px 10px 10px; margin: 10px 0; text-align: center; }
+    .deg { font-size: 2.15rem; font-weight: 800; line-height: 1.05; margin-top: 2px; }
     .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
     .full { grid-column: 1 / -1; }
     label { display: block; font-size: .78rem; color: var(--muted); margin-bottom: 3px; }
@@ -37,12 +40,12 @@
     .kpi { border: 1px solid var(--line); border-radius: 8px; padding: 8px; text-align: center; }
     .kpi strong { display: block; font-size: 1.05rem; }
     .kpi span { font-size: .74rem; color: var(--muted); }
-    .viz-grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    .viz-grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
     .viz-box label { font-weight: 600; color: var(--ink); margin-bottom: 5px; }
     svg { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: #fcfdfd; }
     .cls-box { border: 1px solid var(--line); background: #f8fafc; border-radius: 10px; padding: 10px 12px; margin-top: 10px; }
-    .cls-title { font-weight: 800; font-size: .95rem; color: var(--brand-dark); }
-    .cls-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+    .cls-title { font-weight: 800; font-size: .96rem; color: var(--brand-dark); }
+    .cls-meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
     .pill { font-size: .74rem; padding: 3px 8px; border-radius: 6px; background: #e2e8f0; color: #0f172a; font-weight: 600; }
     .table-wrap { max-height: 340px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
     table { width: 100%; border-collapse: collapse; font-size: .82rem; }
@@ -63,7 +66,7 @@
     <div class="wrap">
       <div>
         <h1>FISIOTERAPI.KRI — Scoliometer Sweep C7–L5</h1>
-        <p>Sensor real-time • Anatomi Superior, Anterior &amp; Posterior • Klasifikasi Kurva / ALS</p>
+        <p>Dial Scoliometer Real-Time • Hasil Rekam Superior, Anatomi Anterior &amp; Kurva • Klasifikasi ALS</p>
       </div>
       <div class="btn-row no-print">
         <button class="ghost" type="button" onclick="loadSampleS()">Contoh Kurva S</button>
@@ -119,7 +122,8 @@
         </div>
       </div>
 
-      <div class="readout">
+      <div class="meter-box">
+        <svg id="svgDial" viewBox="0 0 320 120" style="border:none;background:transparent;"></svg>
         <div class="deg" id="liveDeg">0.0°</div>
         <div id="liveDir" class="note">Netral • Normal</div>
       </div>
@@ -142,7 +146,7 @@
     </section>
 
     <section class="card" style="grid-column: span 2;">
-      <h2>3. Visualisasi Anatomi Multi-Sudut &amp; Klasifikasi <span class="badge" id="bunnellBadge">Normal</span></h2>
+      <h2>3. Visualisasi Hasil Rekam &amp; Klasifikasi <span class="badge" id="bunnellBadge">Normal</span></h2>
       <div class="kpi-row">
         <div class="kpi"><strong id="kpiPeak">0.0°</strong><span>Peak ATR</span></div>
         <div class="kpi"><strong id="kpiThor">-</strong><span>Apex Torakal</span></div>
@@ -151,17 +155,17 @@
 
       <div class="viz-grid-3">
         <div class="viz-box">
-          <label>Dari Atas Kepala (Superior / Aksial)</label>
-          <svg id="svgSuperior" viewBox="0 0 260 280"></svg>
+          <label>Hasil Rekam dari Atas Kepala (Superior)</label>
+          <svg id="svgSuperior" viewBox="0 0 260 290"></svg>
         </div>
         <div class="viz-box">
-          <label>Dari Depan Badan (Anterior + Rib Cage)</label>
-          <svg id="svgAnterior" viewBox="0 0 260 390"></svg>
+          <label>Hasil Rekam dari Depan Badan (Anatomi)</label>
+          <svg id="svgAnterior" viewBox="0 0 260 400"></svg>
         </div>
         <div class="viz-box">
           <label>Kurva Koronal &amp; Profil ATR (C7–L5)</label>
-          <svg id="svgCoronal" viewBox="0 0 260 280"></svg>
-          <svg id="svgProfile" viewBox="0 0 260 104" style="margin-top:6px;"></svg>
+          <svg id="svgCoronal" viewBox="0 0 260 286"></svg>
+          <svg id="svgProfile" viewBox="0 0 260 106" style="margin-top:6px;"></svg>
         </div>
       </div>
 
@@ -173,7 +177,7 @@
     </section>
 
     <section class="card" style="grid-column: 1 / -1;">
-      <h2>4. Tabel ATR per Ruas (C7–L5) — Klik baris untuk fokus pandangan atas kepala</h2>
+      <h2>4. Tabel ATR per Ruas (C7–L5) — Klik baris untuk fokus hasil rekam ruas</h2>
       <div class="table-wrap">
         <table>
           <thead><tr><th>Ruas</th><th>Regio</th><th>ATR (°)</th><th>Arah</th><th>Skrining</th></tr></thead>
@@ -211,10 +215,43 @@
       if (Math.abs(deg) < 0.5) return 'Netral';
       return deg > 0 ? 'Kanan (+)' : 'Kiri (-)';
     }
+    function drawDial(deg) {
+      const clamped = Math.max(-30, Math.min(30, deg));
+      const angleRad = (clamped / 30) * (Math.PI * 0.42);
+      const cx = 160, cy = 104, r = 74;
+      const bx = cx + Math.sin(angleRad) * r;
+      const by = cy - Math.cos(angleRad) * r;
+
+      let ticks = '';
+      for (let d = -30; d <= 30; d += 5) {
+        const rad = (d / 30) * (Math.PI * 0.42);
+        const major = d % 10 === 0 || d === 5 || d === -5;
+        const inner = major ? r - 12 : r - 6;
+        const x1 = cx + Math.sin(rad) * inner, y1 = cy - Math.cos(rad) * inner;
+        const x2 = cx + Math.sin(rad) * r, y2 = cy - Math.cos(rad) * r;
+        const col = Math.abs(d) >= 7 ? '#dc2626' : Math.abs(d) >= 5 ? '#d97706' : '#475569';
+        ticks += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="${d===0?2.5:1.6}" />`;
+        if (d % 10 === 0 || d === 0) {
+          const tx = cx + Math.sin(rad) * (r + 14);
+          const ty = cy - Math.cos(rad) * (r + 14) + 3;
+          ticks += `<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="middle" font-size="8.5" fill="#475569">${Math.abs(d)}</text>`;
+        }
+      }
+
+      svgDial.innerHTML = `
+        <path d="M 46 86 A 122 122 0 0 1 274 86" fill="none" stroke="#cbd5e1" stroke-width="14" stroke-linecap="round" />
+        <path d="M 118 35 A 122 122 0 0 1 202 35" fill="none" stroke="#bbf7d0" stroke-width="12" stroke-linecap="round" opacity="0.7" />
+        ${ticks}
+        <line x1="${cx}" y1="${cy}" x2="${bx.toFixed(1)}" y2="${by.toFixed(1)}" stroke="#0f766e" stroke-width="3" stroke-linecap="round" />
+        <circle cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" r="8" fill="#0f766e" stroke="#ffffff" stroke-width="2" />
+        <circle cx="${cx}" cy="${cy}" r="5" fill="#134e4a" />
+      `;
+    }
     function updateReadout(deg) {
       const [cat, cls] = category(deg);
       liveDeg.textContent = `${deg >= 0 ? '+' : ''}${deg.toFixed(1)}°`;
       liveDir.innerHTML = `<span class="${cls}">${directionText(deg)} • ${cat}</span>`;
+      drawDial(deg);
     }
     function getScreenAngle() {
       const ang = screen.orientation?.angle ?? window.orientation ?? 0;
@@ -235,7 +272,6 @@
       filteredAngle = filteredAngle + alpha * (rawAngle - filteredAngle);
       const tared = filteredAngle - tareOffset;
       updateReadout(tared);
-      drawSuperior(tared);
       rateFrames++;
       const now = performance.now();
       if (now - lastRateTs >= 1000) { dRate.textContent = `${rateFrames} Hz`; rateFrames = 0; lastRateTs = now; }
@@ -252,13 +288,12 @@
       const num = parseFloat(val) || 0;
       simVal.textContent = `${num >= 0 ? '+' : ''}${num.toFixed(1)}°`;
       filteredAngle = num; tareOffset = 0;
-      updateReadout(num); drawSuperior(num);
+      updateReadout(num);
     }
 
     function bindEventSensors() {
       if (listenersBound) return;
       listenersBound = true;
-
       const onMotion = (e) => {
         const g = e.accelerationIncludingGravity;
         if (!g || (g.x == null && g.y == null && g.z == null)) return;
@@ -270,7 +305,6 @@
           pushAngle(computeAccelAngle(lastG.x, lastG.y, lastG.z));
         }
       };
-
       const onOrient = (e) => {
         if (e.beta == null && e.gamma == null) return;
         lastO = { beta: e.beta || 0, gamma: e.gamma || 0 };
@@ -281,7 +315,6 @@
           pushAngle(axisSelect.value === 'beta' ? lastO.beta : lastO.gamma);
         }
       };
-
       window.addEventListener('devicemotion', onMotion, { passive: true });
       window.addEventListener('deviceorientation', onOrient, { passive: true });
       window.addEventListener('deviceorientationabsolute', onOrient, { passive: true });
@@ -291,16 +324,10 @@
       modeSelect.value = 'sensor'; setMode();
       sensorStatus.textContent = 'Mendengarkan...';
       bindEventSensors();
-
       try {
-        if (typeof DeviceMotionEvent?.requestPermission === 'function') {
-          DeviceMotionEvent.requestPermission().catch(() => {});
-        }
-        if (typeof DeviceOrientationEvent?.requestPermission === 'function') {
-          DeviceOrientationEvent.requestPermission().catch(() => {});
-        }
+        if (typeof DeviceMotionEvent?.requestPermission === 'function') DeviceMotionEvent.requestPermission().catch(() => {});
+        if (typeof DeviceOrientationEvent?.requestPermission === 'function') DeviceOrientationEvent.requestPermission().catch(() => {});
       } catch (_) {}
-
       if ('GravitySensor' in window) {
         try {
           const gs = new GravitySensor({ frequency: 30 });
@@ -317,7 +344,6 @@
           gs.start();
         } catch (err) { dGeneric.textContent = err?.name || 'Err'; }
       } else { dGeneric.textContent = 'N/A'; }
-
       clearTimeout(sensorWatchdog);
       sensorWatchdog = setTimeout(() => {
         if (motionCount === 0 && orientCount === 0 && dGeneric.textContent !== 'OK') {
@@ -357,62 +383,60 @@
     }
 
     function classifyScoliosis(vals) {
-      const regPeak = (start, end) => {
+      const peakIn = (start, end) => {
         let best = { idx: start, val: 0, code: LEVELS[start][0] };
         for (let i = start; i <= end; i++) {
           if (Math.abs(vals[i]) > Math.abs(best.val)) best = { idx: i, val: vals[i], code: LEVELS[i][0] };
         }
         return best;
       };
-      const t = regPeak(1, 10);
-      const tl = regPeak(10, 14);
-      const l = regPeak(13, 17);
+      const thorPeak = peakIn(1, 12);   // T1-T12
+      const tlPeak = peakIn(10, 14);   // T10-L2
+      const lumbPeak = peakIn(13, 17); // L1-L5
       const maxAbs = Math.max(...vals.map(Math.abs));
 
       if (maxAbs < 5) {
         return {
+          cls: 'ok',
           title: 'Pola: Netral / Skrining Normal (ATR < 5°)',
-          desc: 'Tidak ditemukan asimetri rotasi batang tubuh yang melewati ambang skrining Bunnell (≥5°).',
-          als: 'ALS-0 (Non-significant / Observasi)',
-          curveType: 'Balanced / Normal',
+          desc: 'Belum ada ruas dengan ATR ≥ 5° sesuai ambang skrining Bunnell.',
+          als: 'ALS-0 (Observasi)',
+          curveType: 'Non-significant / Balanced',
           convexity: 'Netral'
         };
       }
 
-      const sig = [
-        { name: 'Thoracic', peak: t, thresh: 5 },
-        { name: 'Thoracolumbar', peak: tl, thresh: 5 },
-        { name: 'Lumbar', peak: l, thresh: 5 }
-      ].filter(x => Math.abs(x.peak.val) >= x.thresh);
+      const hasThor = Math.abs(thorPeak.val) >= 5;
+      const hasLumb = Math.abs(lumbPeak.val) >= 5;
+      const oppSigns = hasThor && hasLumb && Math.sign(thorPeak.val) !== 0 && Math.sign(thorPeak.val) === -Math.sign(lumbPeak.val);
 
-      const hasT = Math.abs(t.val) >= 5 && t.peak.idx <= 9;
-      const hasL = Math.abs(l.val) >= 5 && l.peak.idx >= 14;
-      const oppDir = hasT && hasL && Math.sign(t.val) !== 0 && Math.sign(t.val) === -Math.sign(l.val);
-
-      if (oppDir) {
-        const dirT = t.val > 0 ? 'Kanan' : 'Kiri';
-        const dirL = l.val > 0 ? 'Kanan' : 'Kiri';
+      if (oppSigns) {
+        const dT = thorPeak.val > 0 ? 'Kanan' : 'Kiri';
+        const dL = lumbPeak.val > 0 ? 'Kanan' : 'Kiri';
         return {
-          title: `Pola Kurva Ganda (Double Major / S-Curve): Torakal ${dirT} & Lumbal ${dirL}`,
-          desc: `Terdeteksi dua puncak berlawanan arah (${t.code} ${t.val > 0 ? '+' : ''}${t.val.toFixed(1)}° dan ${l.code} ${l.val > 0 ? '+' : ''}${l.val.toFixed(1)}°).`,
-          als: 'ALS-D (Double Curve Pattern — Estimasi Skrining)',
+          cls: maxAbs >= 7 ? 'bad' : 'warn',
+          title: `Kurva Ganda (Double Major / S-Curve): ${thorPeak.code} ${dT} & ${lumbPeak.code} ${dL}`,
+          desc: `Puncak berlawanan arah terdeteksi pada segmen torakal (${thorPeak.code} ${thorPeak.val > 0 ? '+' : ''}${thorPeak.val.toFixed(1)}°) dan lumbal (${lumbPeak.code} ${lumbPeak.val > 0 ? '+' : ''}${lumbPeak.val.toFixed(1)}°).`,
+          als: 'ALS-D (Double Major / S-Pattern)',
           curveType: 'Double Major / S-Curve',
-          convexity: `T:${dirT} / L:${dirL}`
+          convexity: `T:${dT} / L:${dL}`
         };
       }
 
-      const primary = sig.sort((a, b) => Math.abs(b.peak.val) - Math.abs(a.peak.val))[0] || { name: 'Thoracolumbar', peak: tl };
-      const dir = primary.peak.val >= 0 ? 'Kanan' : 'Kiri';
-      const alsMap = {
-        Thoracic: 'ALS-T (Thoracic Predominant)',
-        Thoracolumbar: 'ALS-TL (Thoracolumbar Predominant)',
-        Lumbar: 'ALS-L (Lumbar Predominant)'
-      };
+      const candidates = [
+        { name: 'Thoracic', als: 'ALS-T', peak: thorPeak },
+        { name: 'Thoracolumbar', als: 'ALS-TL', peak: tlPeak },
+        { name: 'Lumbar', als: 'ALS-L', peak: lumbPeak }
+      ].sort((a, b) => Math.abs(b.peak.val) - Math.abs(a.peak.val));
+
+      const top = candidates[0];
+      const dir = top.peak.val >= 0 ? 'Kanan' : 'Kiri';
       return {
-        title: `Pola Kurva Tunggal ${primary.name} (${dir} ${primary.peak.val >= 0 ? '+' : ''}${primary.peak.val.toFixed(1)}°)`,
-        desc: `Puncak utama berada di ${primary.peak.code} (${primary.name}). Estimasi ini bersifat skrining/pemantauan—konfirmasi struktur vertebra & Lenke/PUMC tetap memerlukan radiografi AP/standing.`,
-        als: `${alsMap[primary.name]} (Estimasi Skrining)`,
-        curveType: `Single ${primary.name}`,
+        cls: maxAbs >= 7 ? 'bad' : 'warn',
+        title: `Kurva Tunggal ${top.name}: Apex ${top.peak.code} (${dir} ${top.peak.val >= 0 ? '+' : ''}${top.peak.val.toFixed(1)}°)`,
+        desc: `Dominasi rotasi berada pada regio ${top.name.toLowerCase()}. Estimasi skrining ATR ini bukan pengganti radiografi berdiri (Cobb / Lenke / PUMC).`,
+        als: `${top.als} (Estimasi Skrining)`,
+        curveType: `Single ${top.name}`,
         convexity: dir
       };
     }
@@ -428,74 +452,101 @@
       }).join('');
     }
 
-    function drawSuperior(deg) {
-      const rot = Math.max(-35, Math.min(35, deg * 2.2));
-      const ribBulgeR = Math.max(0, Math.min(28, deg * 1.8));
-      const ribBulgeL = Math.max(0, Math.min(28, -deg * 1.8));
-      const code = LEVELS[selectedAxialIdx][0];
+    function drawSuperiorRecorded() {
+      const idx = selectedAxialIdx;
+      const deg = values[idx] || 0;
+      const code = LEVELS[idx][0];
+      const rot = Math.max(-35, Math.min(35, deg * 2.1));
+      const humpR = Math.max(0, Math.min(26, deg * 1.9));
+      const humpL = Math.max(0, Math.min(26, -deg * 1.9));
+
+      // Ringkasan puncak terekam untuk penanda arah pada hasil rekam
+      const thorPeak = Math.max(...values.slice(1, 13).map(v => Math.abs(v)));
+      const lumbPeak = Math.max(...values.slice(13, 18).map(v => Math.abs(v)));
+
       svgSuperior.innerHTML = `
-        <line x1="130" y1="14" x2="130" y2="266" stroke="#cbd5e1" stroke-dasharray="4 4" />
-        <text x="130" y="24" text-anchor="middle" font-size="10" fill="#64748b">ANTERIOR (STERNUM)</text>
-        <text x="130" y="274" text-anchor="middle" font-size="10" fill="#64748b">POSTERIOR (C7–L5)</text>
-        <g transform="translate(130,142) rotate(${rot})">
-          <path d="M 0 -76 C 68 -74, ${94 + ribBulgeR} -22, ${82 + ribBulgeR} 34 C 70 72, 34 80, 0 78 C -34 80, -70 72, ${-82 - ribBulgeL} 34 C ${-94 - ribBulgeL} -22, -68 -74, 0 -76 Z"
-                fill="#e6f4f1" stroke="#0f766e" stroke-width="3" />
-          <path d="M -54 -34 Q 0 -58 54 -34" fill="none" stroke="#5eead4" stroke-width="2" />
-          <path d="M -62 12 Q 0 -10 62 12" fill="none" stroke="#5eead4" stroke-width="2" />
-          <rect x="-7" y="-82" width="14" height="18" rx="3" fill="#94a3b8" />
-          <circle cx="0" cy="54" r="14" fill="#134e4a" />
-          <line x1="0" y1="68" x2="0" y2="88" stroke="#0f172a" stroke-width="4" stroke-linecap="round" />
+        <line x1="130" y1="16" x2="130" y2="274" stroke="#cbd5e1" stroke-dasharray="4 4" />
+        <text x="130" y="25" text-anchor="middle" font-size="9.5" fill="#64748b">ANTERIOR (STERNUM)</text>
+        <text x="130" y="284" text-anchor="middle" font-size="9.5" fill="#64748b">POSTERIOR (REKAMAN ${code})</text>
+        <g transform="translate(130,148) rotate(${rot})">
+          <path d="M 0 -76 C 64 -74, ${90 + humpR} -24, ${78 + humpR} 32 C 66 70, 32 78, 0 76 C -32 78, -66 70, ${-78 - humpL} 32 C ${-90 - humpL} -24, -64 -74, 0 -76 Z"
+                fill="#eef8f6" stroke="#0f766e" stroke-width="2.8" />
+          <path d="M -52 -32 Q 0 -55 52 -32" fill="none" stroke="#5eead4" stroke-width="2" />
+          <path d="M -60 12 Q 0 -10 60 12" fill="none" stroke="#5eead4" stroke-width="2" />
+          <rect x="-8" y="-82" width="16" height="16" rx="3" fill="#94a3b8" />
+          <circle cx="0" cy="54" r="13" fill="#134e4a" />
+          <line x1="0" y1="67" x2="0" y2="86" stroke="#0f172a" stroke-width="3.6" stroke-linecap="round" />
         </g>
-        <text x="18" y="146" font-size="10" fill="#475569">L</text>
-        <text x="234" y="146" font-size="10" fill="#475569">R</text>
-        <text x="130" y="256" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">${code} • ATR ${deg >= 0 ? '+' : ''}${deg.toFixed(1)}°</text>
+        <text x="14" y="152" font-size="10" font-weight="700" fill="#475569">L</text>
+        <text x="236" y="152" font-size="10" font-weight="700" fill="#475569">R</text>
+        <text x="130" y="264" text-anchor="middle" font-size="10.5" font-weight="700" fill="#0f766e">
+          ${code}: ${deg >= 0 ? '+' : ''}${deg.toFixed(1)}° • Peak T:${thorPeak.toFixed(1)}° / L:${lumbPeak.toFixed(1)}°
+        </text>
       `;
     }
 
-    function drawAnterior() {
+    function drawAnteriorAnatomical() {
       const cx = 130;
       const spinePts = values.map((v, i) => ({
-        x: cx + Math.max(-44, Math.min(44, v * 3.8)),
-        y: 56 + i * 16.5,
+        x: cx + Math.max(-44, Math.min(44, v * 3.9)),
+        y: 58 + i * 16.8,
         v
       }));
       const spinePath = spinePts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
 
-      let ribsSvg = '';
+      // 12 pasang tulang rusuk anatomis + sternum tengah
+      let ribsSvg = `<line x1="${cx}" y1="74" x2="${cx}" y2="196" stroke="#94a3b8" stroke-width="5" stroke-linecap="round" />`;
       for (let r = 1; r <= 12; r++) {
         const pt = spinePts[r];
-        const factor = Math.sin((r / 13) * Math.PI);
-        const halfW = 34 + factor * 48;
-        const asym = (pt.v || 0) * 1.1;
-        const yEnd = pt.y + 10 + factor * 8;
+        const t = r / 12;
+        const flare = Math.sin(t * Math.PI * 0.85 + 0.25);
+        const span = 30 + flare * 54;
+        const drop = 12 + flare * 14;
+        const shift = (pt.v || 0) * 0.9;
+        const sternY = Math.min(198, pt.y + drop + 8);
+        const isTrueRib = r <= 7;
+
         ribsSvg += `
-          <path d="M ${pt.x.toFixed(1)} ${pt.y.toFixed(1)} Q ${(pt.x - halfW).toFixed(1)} ${(pt.y - 4).toFixed(1)} ${(cx - halfW * 0.55 + asym).toFixed(1)} ${yEnd.toFixed(1)}" fill="none" stroke="#64748b" stroke-width="2.1" opacity="0.85" />
-          <path d="M ${pt.x.toFixed(1)} ${pt.y.toFixed(1)} Q ${(pt.x + halfW).toFixed(1)} ${(pt.y - 4).toFixed(1)} ${(cx + halfW * 0.55 + asym).toFixed(1)} ${yEnd.toFixed(1)}" fill="none" stroke="#64748b" stroke-width="2.1" opacity="0.85" />
+          <path d="M ${pt.x.toFixed(1)} ${pt.y.toFixed(1)} C ${(pt.x - span * 0.72).toFixed(1)} ${(pt.y - 6).toFixed(1)}, ${(cx - span + shift).toFixed(1)} ${(pt.y + 4).toFixed(1)}, ${(cx - (isTrueRib ? 7 : 22) + shift * 0.3).toFixed(1)} ${sternY.toFixed(1)}"
+                fill="none" stroke="#475569" stroke-width="${isTrueRib ? 2.4 : 1.9}" stroke-linecap="round" />
+          <path d="M ${pt.x.toFixed(1)} ${pt.y.toFixed(1)} C ${(pt.x + span * 0.72).toFixed(1)} ${(pt.y - 6).toFixed(1)}, ${(cx + span + shift).toFixed(1)} ${(pt.y + 4).toFixed(1)}, ${(cx + (isTrueRib ? 7 : 22) + shift * 0.3).toFixed(1)} ${sternY.toFixed(1)}"
+                fill="none" stroke="#475569" stroke-width="${isTrueRib ? 2.4 : 1.9}" stroke-linecap="round" />
         `;
       }
 
+      // Korpus vertebra & prosesus transversus (C7–L5)
+      const vertsSvg = spinePts.map((p, i) => {
+        const w = i === 0 ? 11 : i <= 12 ? 13 + (i / 12) * 4 : 18 + ((i - 12) / 5) * 4;
+        const active = i === selectedAxialIdx;
+        return `
+          <line x1="${(p.x - w * 0.95).toFixed(1)}" y1="${p.y.toFixed(1)}" x2="${(p.x + w * 0.95).toFixed(1)}" y2="${p.y.toFixed(1)}" stroke="#94a3b8" stroke-width="2" />
+          <rect x="${(p.x - w / 2).toFixed(1)}" y="${(p.y - 4.2).toFixed(1)}" width="${w.toFixed(1)}" height="8.4" rx="3"
+                fill="${active ? '#0f766e' : '#f1f5f9'}" stroke="${active ? '#042f2e' : '#334155'}" stroke-width="1.2" />
+        `;
+      }).join('');
+
+      // Pelvis / krista iliaka & sakrum
       const pelvisSvg = `
-        <path d="M ${cx - 18} 325 C ${cx - 68} 320, ${cx - 82} 354, ${cx - 46} 372 C ${cx - 22} 382, ${cx - 8} 374, ${cx} 382
-                 C ${cx + 8} 374, ${cx + 22} 382, ${cx + 46} 372 C ${cx + 82} 354, ${cx + 68} 320, ${cx + 18} 325 Z"
-              fill="#e2e8f0" stroke="#475569" stroke-width="2.2" />
+        <path d="M ${cx - 14} 338 L ${cx + 14} 338 L ${cx + 7} 376 L ${cx - 7} 376 Z" fill="#cbd5e1" stroke="#334155" stroke-width="1.4" />
+        <path d="M ${cx - 12} 342 C ${cx - 46} 316, ${cx - 86} 332, ${cx - 74} 366 C ${cx - 64} 388, ${cx - 28} 386, ${cx - 12} 372"
+              fill="#e2e8f0" stroke="#334155" stroke-width="2.2" />
+        <path d="M ${cx + 12} 342 C ${cx + 46} 316, ${cx + 86} 332, ${cx + 74} 366 C ${cx + 64} 388, ${cx + 28} 386, ${cx + 12} 372"
+              fill="#e2e8f0" stroke="#334155" stroke-width="2.2" />
       `;
+
       const clavicleSvg = `
-        <path d="M ${spinePts[0].x} ${spinePts[0].y + 4} Q ${cx - 46} 50 ${cx - 78} 68" fill="none" stroke="#334155" stroke-width="3.2" stroke-linecap="round" />
-        <path d="M ${spinePts[0].x} ${spinePts[0].y + 4} Q ${cx + 46} 50 ${cx + 78} 68" fill="none" stroke="#334155" stroke-width="3.2" stroke-linecap="round" />
+        <path d="M ${spinePts[0].x} ${spinePts[0].y + 2} C ${cx - 38} 54, ${cx - 62} 60, ${cx - 84} 74" fill="none" stroke="#334155" stroke-width="3.4" stroke-linecap="round" />
+        <path d="M ${spinePts[0].x} ${spinePts[0].y + 2} C ${cx + 38} 54, ${cx + 62} 60, ${cx + 84} 74" fill="none" stroke="#334155" stroke-width="3.4" stroke-linecap="round" />
       `;
-      const vertebrasSvg = spinePts.map((p, i) => `
-        <rect x="${(p.x - 7).toFixed(1)}" y="${(p.y - 3.5).toFixed(1)}" width="14" height="7" rx="2"
-              fill="${i === selectedAxialIdx ? '#0f766e' : '#cbd5e1'}" stroke="#334155" stroke-width="0.9" />
-      `).join('');
 
       svgAnterior.innerHTML = `
-        <line x1="${cx}" y1="14" x2="${cx}" y2="384" stroke="#e2e8f0" stroke-dasharray="3 3" />
-        <circle cx="${cx}" cy="30" r="17" fill="#f1f5f9" stroke="#475569" stroke-width="2" />
+        <line x1="${cx}" y1="12" x2="${cx}" y2="394" stroke="#e2e8f0" stroke-dasharray="3 3" />
+        <ellipse cx="${cx}" cy="29" rx="18" ry="20" fill="#f8fafc" stroke="#334155" stroke-width="2" />
         ${clavicleSvg}
         ${ribsSvg}
         ${pelvisSvg}
-        <path d="${spinePath}" fill="none" stroke="#0f766e" stroke-width="3.2" stroke-linecap="round" />
-        ${vertebrasSvg}
+        <path d="${spinePath}" fill="none" stroke="#0f766e" stroke-width="3" stroke-linecap="round" />
+        ${vertsSvg}
       `;
     }
 
@@ -503,7 +554,8 @@
       const peak = Math.max(...values.map(v => Math.abs(v)));
       kpiPeak.textContent = `${peak.toFixed(1)}°`;
       const [bCat, bCls] = category(peak);
-      bunnellBadge.textContent = bCat; bunnellBadge.className = `badge ${bCls}`;
+      bunnellBadge.textContent = bCat;
+      bunnellBadge.className = `badge ${bCls}`;
 
       let thorMax = { code: '-', val: 0 }, lumbMax = { code: '-', val: 0 };
       values.forEach((v, i) => {
@@ -511,33 +563,34 @@
         if (reg === 'Torakal' && Math.abs(v) >= Math.abs(thorMax.val)) thorMax = { code, val: v };
         if (reg === 'Lumbal' && Math.abs(v) >= Math.abs(lumbMax.val)) lumbMax = { code, val: v };
       });
-      kpiThor.textContent = thorMax.val ? `${thorMax.code} (${thorMax.val > 0 ? '+' : ''}${thorMax.val}°)` : '-';
-      kpiLumb.textContent = lumbMax.val ? `${lumbMax.code} (${lumbMax.val > 0 ? '+' : ''}${lumbMax.val}°)` : '-';
+      kpiThor.textContent = thorMax.val ? `${thorMax.code} (${thorMax.val > 0 ? '+' : ''}${thorMax.val.toFixed(1)}°)` : '-';
+      kpiLumb.textContent = lumbMax.val ? `${lumbMax.code} (${lumbMax.val > 0 ? '+' : ''}${lumbMax.val.toFixed(1)}°)` : '-';
 
-      const pts = values.map((v, i) => [135 + Math.max(-75, Math.min(75, v * 6.5)), 16 + i * 14.5]);
+      const pts = values.map((v, i) => [138 + Math.max(-78, Math.min(78, v * 6.8)), 16 + i * 14.8]);
       svgCoronal.innerHTML = `
-        <line x1="135" y1="8" x2="135" y2="272" stroke="#cbd5e1" stroke-dasharray="4 4" />
-        <path d="${pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ')}" fill="none" stroke="#0f766e" stroke-width="3.5" stroke-linecap="round" />
+        <line x1="138" y1="8" x2="138" y2="278" stroke="#cbd5e1" stroke-dasharray="4 4" />
+        <path d="${pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ')}" fill="none" stroke="#0f766e" stroke-width="3.6" stroke-linecap="round" />
         ${pts.map((p, i) => `
-          <circle cx="${p[0]}" cy="${p[1]}" r="${i === selectedAxialIdx ? 6 : 3.4}" fill="${Math.abs(values[i]) >= 7 ? '#b91c1c' : Math.abs(values[i]) >= 5 ? '#b45309' : '#0f766e'}" />
+          <circle cx="${p[0]}" cy="${p[1]}" r="${i === selectedAxialIdx ? 6.2 : 3.4}" fill="${Math.abs(values[i]) >= 7 ? '#b91c1c' : Math.abs(values[i]) >= 5 ? '#b45309' : '#0f766e'}" />
           <text x="10" y="${p[1] + 3}" font-size="9" fill="#475569">${LEVELS[i][0]}</text>
         `).join('')}
       `;
 
       svgProfile.innerHTML = `
-        <line x1="130" y1="6" x2="130" y2="98" stroke="#94a3b8" />
+        <line x1="130" y1="6" x2="130" y2="100" stroke="#94a3b8" />
         ${values.map((v, i) => {
-          const y = 10 + i * 4.8, w = Math.min(100, Math.abs(v) * 7), x = v >= 0 ? 130 : 130 - w;
+          const y = 10 + i * 5, w = Math.min(105, Math.abs(v) * 7.2), x = v >= 0 ? 130 : 130 - w;
           const fill = Math.abs(v) >= 7 ? '#dc2626' : Math.abs(v) >= 5 ? '#d97706' : '#0d9488';
-          return `<rect x="${x}" y="${y}" width="${w}" height="3.6" rx="1.5" fill="${fill}" />`;
+          return `<rect x="${x}" y="${y}" width="${w}" height="3.8" rx="1.5" fill="${fill}" />`;
         }).join('')}
       `;
 
-      drawSuperior(values[selectedAxialIdx] || 0);
-      drawAnterior();
+      drawSuperiorRecorded();
+      drawAnteriorAnatomical();
 
       const cls = classifyScoliosis(values);
       clsTitle.textContent = cls.title;
+      clsTitle.className = `cls-title ${cls.cls === 'ok' ? '' : cls.cls}`;
       clsDesc.textContent = cls.desc;
       clsPills.innerHTML = `
         <span class="pill">${cls.als}</span>
@@ -546,7 +599,7 @@
       `;
     }
 
-    function renderAll() { renderTable(); renderVisuals(); }
+    function renderAll() { renderTable(); renderVisuals(); drawDial(filteredAngle - tareOffset); }
     renderAll();
   </script>
 </body>
