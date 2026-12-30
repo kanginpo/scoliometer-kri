@@ -194,8 +194,12 @@
     let activeIdx = 0, selectedAxialIdx = 6;
     let filteredAngle = 0, rawAngle = 0, tareOffset = 0, invertSign = false;
     let motionCount = 0, orientCount = 0, lastRateTs = performance.now(), rateFrames = 0;
-    let sweepTimer = null, sweepStart = 0, listenersBound = false;
+    let sweepTimer = null, sweepStart = 0, listenersBound = false, sensorWatchdog = null;
     let lastG = { x: 0, y: 0, z: 0 }, lastO = { beta: 0, gamma: 0 };
+
+    window.addEventListener('error', (ev) => {
+      sensorStatus.textContent = `JS Error: ${ev.message || 'cek kode'}`;
+    });
 
     function category(deg) {
       const a = Math.abs(deg);
@@ -210,7 +214,7 @@
     function updateReadout(deg) {
       const [cat, cls] = category(deg);
       liveDeg.textContent = `${deg >= 0 ? '+' : ''}${deg.toFixed(1)}°`;
-      liveDir.innerHTML = `<span class="${cls}">${directionText(deg)} •${cat}</span>`;
+      liveDir.innerHTML = `<span class="${cls}">${directionText(deg)} • ${cat}</span>`;
     }
     function getScreenAngle() {
       const ang = screen.orientation?.angle ?? window.orientation ?? 0;
@@ -234,18 +238,77 @@
       drawSuperior(tared);
       rateFrames++;
       const now = performance.now();
-      if (now - lastRateTs >= 1000) { dRate.textContent = `${rateFrames} Hz`; rateFrames = 0; lastRateTs = now; } } function tareZero() { tareOffset = filteredAngle; updateReadout(0); } function resetTare() { tareOffset = 0; filteredAngle = rawAngle; updateReadout(filteredAngle); } function toggleInvert() { invertSign = !invertSign; invLabel.textContent = invertSign ? 'ON' : 'OFF'; } function setMode() { const isSim = modeSelect.value === 'sim'; simWrap.style.display = isSim ? 'block' : 'none'; if (isSim) onSimInput(simSlider.value); } function onSimInput(val) { const num = parseFloat(val) \vert{}\vert{} 0; simVal.textContent = `${num >= 0 ? '+' : ''}${num.toFixed(1)}°`; filteredAngle = num; tareOffset = 0; updateReadout(num); drawSuperior(num); }  function bindEventSensors() { if (listenersBound) return; listenersBound = true; window.addEventListener('devicemotion', (e) => { const g = e.accelerationIncludingGravity; if (!g \vert{}\vert{} (g.x == null && g.y == null && g.z == null)) return; lastG = { x: g.x \vert{}\vert{} 0, y: g.y \vert{}\vert{} 0, z: g.z \vert{}\vert{} 0 }; motionCount++; dMotion.textContent = motionCount; sensorStatus.textContent = 'Aktif (Motion)'; dRaw.textContent = `ax=${lastG.x.toFixed(2)} ay=${lastG.y.toFixed(2)} az=${lastG.z.toFixed(2)} β=${lastO.beta.toFixed(1)} γ=${lastO.gamma.toFixed(1)}`;
+      if (now - lastRateTs >= 1000) { dRate.textContent = `${rateFrames} Hz`; rateFrames = 0; lastRateTs = now; }
+    }
+    function tareZero() { tareOffset = filteredAngle; updateReadout(0); }
+    function resetTare() { tareOffset = 0; filteredAngle = rawAngle; updateReadout(filteredAngle); }
+    function toggleInvert() { invertSign = !invertSign; invLabel.textContent = invertSign ? 'ON' : 'OFF'; }
+    function setMode() {
+      const isSim = modeSelect.value === 'sim';
+      simWrap.style.display = isSim ? 'block' : 'none';
+      if (isSim) onSimInput(simSlider.value);
+    }
+    function onSimInput(val) {
+      const num = parseFloat(val) || 0;
+      simVal.textContent = `${num >= 0 ? '+' : ''}${num.toFixed(1)}°`;
+      filteredAngle = num; tareOffset = 0;
+      updateReadout(num); drawSuperior(num);
+    }
+
+    function bindEventSensors() {
+      if (listenersBound) return;
+      listenersBound = true;
+
+      const onMotion = (e) => {
+        const g = e.accelerationIncludingGravity;
+        if (!g || (g.x == null && g.y == null && g.z == null)) return;
+        lastG = { x: g.x || 0, y: g.y || 0, z: g.z || 0 };
+        motionCount++; dMotion.textContent = motionCount;
+        sensorStatus.textContent = 'Aktif (Motion)';
+        dRaw.textContent = `ax=${lastG.x.toFixed(2)} ay=${lastG.y.toFixed(2)} az=${lastG.z.toFixed(2)} β=${lastO.beta.toFixed(1)} γ=${lastO.gamma.toFixed(1)}`;
         if (modeSelect.value === 'sensor' && axisSelect.value !== 'beta' && axisSelect.value !== 'gamma') {
           pushAngle(computeAccelAngle(lastG.x, lastG.y, lastG.z));
         }
-      }, { passive: true });
+      };
 
-      window.addEventListener('deviceorientation', (e) => {
+      const onOrient = (e) => {
         if (e.beta == null && e.gamma == null) return;
         lastO = { beta: e.beta || 0, gamma: e.gamma || 0 };
         orientCount++; dOrient.textContent = orientCount;
         if (motionCount === 0) sensorStatus.textContent = 'Aktif (Orient)';
-        dRaw.textContent = `ax=${lastG.x.toFixed(2)} ay=${lastG.y.toFixed(2)} az=${lastG.z.toFixed(2)} β=${lastO.beta.toFixed(1)} γ=${lastO.gamma.toFixed(1)}`; if (modeSelect.value === 'sensor' && (motionCount === 0 \vert{}\vert{} axisSelect.value === 'beta' \vert{}\vert{} axisSelect.value === 'gamma')) { pushAngle(axisSelect.value === 'beta' ? lastO.beta : lastO.gamma); } }, { passive: true }); }  async function enableSensors() { modeSelect.value = 'sensor'; setMode(); sensorStatus.textContent = 'Meminta izin...'; try { if (typeof DeviceMotionEvent?.requestPermission === 'function') await DeviceMotionEvent.requestPermission(); } catch (_) {} try { if (typeof DeviceOrientationEvent?.requestPermission === 'function') await DeviceOrientationEvent.requestPermission(); } catch (_) {} bindEventSensors(); if ('GravitySensor' in window) { try { const gs = new GravitySensor({ frequency: 30 }); gs.addEventListener('reading', () => { lastG = { x: gs.x \vert{}\vert{} 0, y: gs.y \vert{}\vert{} 0, z: gs.z \vert{}\vert{} 0 }; dGeneric.textContent = 'OK'; sensorStatus.textContent = 'Aktif (Generic)'; dRaw.textContent = `ax=${lastG.x.toFixed(2)} ay=${lastG.y.toFixed(2)} az=${lastG.z.toFixed(2)}`;
+        dRaw.textContent = `ax=${lastG.x.toFixed(2)} ay=${lastG.y.toFixed(2)} az=${lastG.z.toFixed(2)} β=${lastO.beta.toFixed(1)} γ=${lastO.gamma.toFixed(1)}`;
+        if (modeSelect.value === 'sensor' && (motionCount === 0 || axisSelect.value === 'beta' || axisSelect.value === 'gamma')) {
+          pushAngle(axisSelect.value === 'beta' ? lastO.beta : lastO.gamma);
+        }
+      };
+
+      window.addEventListener('devicemotion', onMotion, { passive: true });
+      window.addEventListener('deviceorientation', onOrient, { passive: true });
+      window.addEventListener('deviceorientationabsolute', onOrient, { passive: true });
+    }
+
+    function enableSensors() {
+      modeSelect.value = 'sensor'; setMode();
+      sensorStatus.textContent = 'Mendengarkan...';
+      bindEventSensors();
+
+      try {
+        if (typeof DeviceMotionEvent?.requestPermission === 'function') {
+          DeviceMotionEvent.requestPermission().catch(() => {});
+        }
+        if (typeof DeviceOrientationEvent?.requestPermission === 'function') {
+          DeviceOrientationEvent.requestPermission().catch(() => {});
+        }
+      } catch (_) {}
+
+      if ('GravitySensor' in window) {
+        try {
+          const gs = new GravitySensor({ frequency: 30 });
+          gs.addEventListener('reading', () => {
+            lastG = { x: gs.x || 0, y: gs.y || 0, z: gs.z || 0 };
+            dGeneric.textContent = 'OK';
+            sensorStatus.textContent = 'Aktif (Generic)';
+            dRaw.textContent = `ax=${lastG.x.toFixed(2)} ay=${lastG.y.toFixed(2)} az=${lastG.z.toFixed(2)}`;
             if (modeSelect.value === 'sensor' && axisSelect.value !== 'beta' && axisSelect.value !== 'gamma') {
               pushAngle(computeAccelAngle(lastG.x, lastG.y, lastG.z));
             }
@@ -254,6 +317,13 @@
           gs.start();
         } catch (err) { dGeneric.textContent = err?.name || 'Err'; }
       } else { dGeneric.textContent = 'N/A'; }
+
+      clearTimeout(sensorWatchdog);
+      sensorWatchdog = setTimeout(() => {
+        if (motionCount === 0 && orientCount === 0 && dGeneric.textContent !== 'OK') {
+          sensorStatus.textContent = 'Tidak ada paket (cek Simulasi)';
+        }
+      }, 1800);
     }
 
     function recordCurrentLevel() {
@@ -294,9 +364,9 @@
         }
         return best;
       };
-      const t = regPeak(1, 10);    // T1-T10
-      const tl = regPeak(10, 14);  // T10-L2
-      const l = regPeak(13, 17);   // L1-L5
+      const t = regPeak(1, 10);
+      const tl = regPeak(10, 14);
+      const l = regPeak(13, 17);
       const maxAbs = Math.max(...vals.map(Math.abs));
 
       if (maxAbs < 5) {
@@ -323,8 +393,8 @@
         const dirT = t.val > 0 ? 'Kanan' : 'Kiri';
         const dirL = l.val > 0 ? 'Kanan' : 'Kiri';
         return {
-          title: `Pola Kurva Ganda (Double Major / S-Curve): Torakal ${dirT} & Lumbal${dirL}`,
-          desc: `Terdeteksi dua puncak berlawanan arah (${t.code}${t.val > 0 ? '+' : ''}${t.val.toFixed(1)}° dan${l.code} ${l.val > 0 ? '+' : ''}${l.val.toFixed(1)}°).`,
+          title: `Pola Kurva Ganda (Double Major / S-Curve): Torakal ${dirT} & Lumbal ${dirL}`,
+          desc: `Terdeteksi dua puncak berlawanan arah (${t.code} ${t.val > 0 ? '+' : ''}${t.val.toFixed(1)}° dan ${l.code} ${l.val > 0 ? '+' : ''}${l.val.toFixed(1)}°).`,
           als: 'ALS-D (Double Curve Pattern — Estimasi Skrining)',
           curveType: 'Double Major / S-Curve',
           convexity: `T:${dirT} / L:${dirL}`
@@ -341,7 +411,8 @@
       return {
         title: `Pola Kurva Tunggal ${primary.name} (${dir} ${primary.peak.val >= 0 ? '+' : ''}${primary.peak.val.toFixed(1)}°)`,
         desc: `Puncak utama berada di ${primary.peak.code} (${primary.name}). Estimasi ini bersifat skrining/pemantauan—konfirmasi struktur vertebra & Lenke/PUMC tetap memerlukan radiografi AP/standing.`,
-        als: `${alsMap[primary.name]} (Estimasi Skrining)`, curveType: `Single ${primary.name}`,
+        als: `${alsMap[primary.name]} (Estimasi Skrining)`,
+        curveType: `Single ${primary.name}`,
         convexity: dir
       };
     }
@@ -367,15 +438,116 @@
         <text x="130" y="24" text-anchor="middle" font-size="10" fill="#64748b">ANTERIOR (STERNUM)</text>
         <text x="130" y="274" text-anchor="middle" font-size="10" fill="#64748b">POSTERIOR (C7–L5)</text>
         <g transform="translate(130,142) rotate(${rot})">
-          <!-- Rib cage / thoracic cross-section with asymmetric rib hump -->
-          <path d="M 0 -76 C 68 -74, ${94 + ribBulgeR} -22,${82 + ribBulgeR} 34 C 70 72, 34 80, 0 78 C -34 80, -70 72, ${-82 - ribBulgeL} 34 C${-94 - ribBulgeL} -22, -68 -74, 0 -76 Z"
+          <path d="M 0 -76 C 68 -74, ${94 + ribBulgeR} -22, ${82 + ribBulgeR} 34 C 70 72, 34 80, 0 78 C -34 80, -70 72, ${-82 - ribBulgeL} 34 C ${-94 - ribBulgeL} -22, -68 -74, 0 -76 Z"
                 fill="#e6f4f1" stroke="#0f766e" stroke-width="3" />
-          <!-- Inner rib arcs -->
           <path d="M -54 -34 Q 0 -58 54 -34" fill="none" stroke="#5eead4" stroke-width="2" />
           <path d="M -62 12 Q 0 -10 62 12" fill="none" stroke="#5eead4" stroke-width="2" />
-          <!-- Sternum -->
           <rect x="-7" y="-82" width="14" height="18" rx="3" fill="#94a3b8" />
-          <!-- Vertebral body + spinous process -->
           <circle cx="0" cy="54" r="14" fill="#134e4a" />
           <line x1="0" y1="68" x2="0" y2="88" stroke="#0f172a" stroke-width="4" stroke-linecap="round" />
-        </g
+        </g>
+        <text x="18" y="146" font-size="10" fill="#475569">L</text>
+        <text x="234" y="146" font-size="10" fill="#475569">R</text>
+        <text x="130" y="256" text-anchor="middle" font-size="11" font-weight="700" fill="#0f766e">${code} • ATR ${deg >= 0 ? '+' : ''}${deg.toFixed(1)}°</text>
+      `;
+    }
+
+    function drawAnterior() {
+      const cx = 130;
+      const spinePts = values.map((v, i) => ({
+        x: cx + Math.max(-44, Math.min(44, v * 3.8)),
+        y: 56 + i * 16.5,
+        v
+      }));
+      const spinePath = spinePts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(' ');
+
+      let ribsSvg = '';
+      for (let r = 1; r <= 12; r++) {
+        const pt = spinePts[r];
+        const factor = Math.sin((r / 13) * Math.PI);
+        const halfW = 34 + factor * 48;
+        const asym = (pt.v || 0) * 1.1;
+        const yEnd = pt.y + 10 + factor * 8;
+        ribsSvg += `
+          <path d="M ${pt.x.toFixed(1)} ${pt.y.toFixed(1)} Q ${(pt.x - halfW).toFixed(1)} ${(pt.y - 4).toFixed(1)} ${(cx - halfW * 0.55 + asym).toFixed(1)} ${yEnd.toFixed(1)}" fill="none" stroke="#64748b" stroke-width="2.1" opacity="0.85" />
+          <path d="M ${pt.x.toFixed(1)} ${pt.y.toFixed(1)} Q ${(pt.x + halfW).toFixed(1)} ${(pt.y - 4).toFixed(1)} ${(cx + halfW * 0.55 + asym).toFixed(1)} ${yEnd.toFixed(1)}" fill="none" stroke="#64748b" stroke-width="2.1" opacity="0.85" />
+        `;
+      }
+
+      const pelvisSvg = `
+        <path d="M ${cx - 18} 325 C ${cx - 68} 320, ${cx - 82} 354, ${cx - 46} 372 C ${cx - 22} 382, ${cx - 8} 374, ${cx} 382
+                 C ${cx + 8} 374, ${cx + 22} 382, ${cx + 46} 372 C ${cx + 82} 354, ${cx + 68} 320, ${cx + 18} 325 Z"
+              fill="#e2e8f0" stroke="#475569" stroke-width="2.2" />
+      `;
+      const clavicleSvg = `
+        <path d="M ${spinePts[0].x} ${spinePts[0].y + 4} Q ${cx - 46} 50 ${cx - 78} 68" fill="none" stroke="#334155" stroke-width="3.2" stroke-linecap="round" />
+        <path d="M ${spinePts[0].x} ${spinePts[0].y + 4} Q ${cx + 46} 50 ${cx + 78} 68" fill="none" stroke="#334155" stroke-width="3.2" stroke-linecap="round" />
+      `;
+      const vertebrasSvg = spinePts.map((p, i) => `
+        <rect x="${(p.x - 7).toFixed(1)}" y="${(p.y - 3.5).toFixed(1)}" width="14" height="7" rx="2"
+              fill="${i === selectedAxialIdx ? '#0f766e' : '#cbd5e1'}" stroke="#334155" stroke-width="0.9" />
+      `).join('');
+
+      svgAnterior.innerHTML = `
+        <line x1="${cx}" y1="14" x2="${cx}" y2="384" stroke="#e2e8f0" stroke-dasharray="3 3" />
+        <circle cx="${cx}" cy="30" r="17" fill="#f1f5f9" stroke="#475569" stroke-width="2" />
+        ${clavicleSvg}
+        ${ribsSvg}
+        ${pelvisSvg}
+        <path d="${spinePath}" fill="none" stroke="#0f766e" stroke-width="3.2" stroke-linecap="round" />
+        ${vertebrasSvg}
+      `;
+    }
+
+    function renderVisuals() {
+      const peak = Math.max(...values.map(v => Math.abs(v)));
+      kpiPeak.textContent = `${peak.toFixed(1)}°`;
+      const [bCat, bCls] = category(peak);
+      bunnellBadge.textContent = bCat; bunnellBadge.className = `badge ${bCls}`;
+
+      let thorMax = { code: '-', val: 0 }, lumbMax = { code: '-', val: 0 };
+      values.forEach((v, i) => {
+        const [code, reg] = LEVELS[i];
+        if (reg === 'Torakal' && Math.abs(v) >= Math.abs(thorMax.val)) thorMax = { code, val: v };
+        if (reg === 'Lumbal' && Math.abs(v) >= Math.abs(lumbMax.val)) lumbMax = { code, val: v };
+      });
+      kpiThor.textContent = thorMax.val ? `${thorMax.code} (${thorMax.val > 0 ? '+' : ''}${thorMax.val}°)` : '-';
+      kpiLumb.textContent = lumbMax.val ? `${lumbMax.code} (${lumbMax.val > 0 ? '+' : ''}${lumbMax.val}°)` : '-';
+
+      const pts = values.map((v, i) => [135 + Math.max(-75, Math.min(75, v * 6.5)), 16 + i * 14.5]);
+      svgCoronal.innerHTML = `
+        <line x1="135" y1="8" x2="135" y2="272" stroke="#cbd5e1" stroke-dasharray="4 4" />
+        <path d="${pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ')}" fill="none" stroke="#0f766e" stroke-width="3.5" stroke-linecap="round" />
+        ${pts.map((p, i) => `
+          <circle cx="${p[0]}" cy="${p[1]}" r="${i === selectedAxialIdx ? 6 : 3.4}" fill="${Math.abs(values[i]) >= 7 ? '#b91c1c' : Math.abs(values[i]) >= 5 ? '#b45309' : '#0f766e'}" />
+          <text x="10" y="${p[1] + 3}" font-size="9" fill="#475569">${LEVELS[i][0]}</text>
+        `).join('')}
+      `;
+
+      svgProfile.innerHTML = `
+        <line x1="130" y1="6" x2="130" y2="98" stroke="#94a3b8" />
+        ${values.map((v, i) => {
+          const y = 10 + i * 4.8, w = Math.min(100, Math.abs(v) * 7), x = v >= 0 ? 130 : 130 - w;
+          const fill = Math.abs(v) >= 7 ? '#dc2626' : Math.abs(v) >= 5 ? '#d97706' : '#0d9488';
+          return `<rect x="${x}" y="${y}" width="${w}" height="3.6" rx="1.5" fill="${fill}" />`;
+        }).join('')}
+      `;
+
+      drawSuperior(values[selectedAxialIdx] || 0);
+      drawAnterior();
+
+      const cls = classifyScoliosis(values);
+      clsTitle.textContent = cls.title;
+      clsDesc.textContent = cls.desc;
+      clsPills.innerHTML = `
+        <span class="pill">${cls.als}</span>
+        <span class="pill">Curve Type: ${cls.curveType}</span>
+        <span class="pill">Konveksitas: ${cls.convexity}</span>
+      `;
+    }
+
+    function renderAll() { renderTable(); renderVisuals(); }
+    renderAll();
+  </script>
+</body>
+</html>
