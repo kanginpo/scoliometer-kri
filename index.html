@@ -6,117 +6,29 @@
   <title>FISIOTERAPI.KRI — Scoliometer Sweep C7–L5</title>
   <style>
     :root {
-      --bg: #f4f7f8;
-      --card: #ffffff;
-      --ink: #142129;
-      --muted: #5c6f7b;
-      --line: #d7e1e6;
-      --brand: #0f766e;
-      --brand-dark: #115e59;
-      --ok: #15803d;
-      --warn: #b45309;
-      --bad: #b91c1c;
+      --bg: #f4f7f8; --card: #ffffff; --ink: #142129; --muted: #5c6f7b;
+      --line: #d7e1e6; --brand: #0f766e; --brand-dark: #115e59;
+      --ok: #15803d; --warn: #b45309; --bad: #b91c1c;
     }
     * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--ink);
-      line-height: 1.45;
-    }
-    header {
-      background: linear-gradient(135deg, #0f766e, #134e4a);
-      color: #fff;
-      padding: 16px;
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      box-shadow: 0 2px 10px rgba(0,0,0,.12);
-    }
-    header .wrap {
-      max-width: 1180px;
-      margin: 0 auto;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      align-items: center;
-      justify-content: space-between;
-    }
+    body { margin: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background: var(--bg); color: var(--ink); line-height: 1.45; }
+    header { background: linear-gradient(135deg, #0f766e, #134e4a); color: #fff; padding: 14px 16px; position: sticky; top: 0; z-index: 20; }
+    header .wrap { max-width: 1180px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
     header h1 { margin: 0; font-size: 1.05rem; }
     header p { margin: 2px 0 0; font-size: .8rem; opacity: .9; }
     .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
-    button, select, input {
-      font: inherit;
-      border-radius: 8px;
-      border: 1px solid var(--line);
-      padding: 8px 12px;
-      background: #fff;
-      color: var(--ink);
-    }
+    button, select, input { font: inherit; border-radius: 8px; border: 1px solid var(--line); padding: 8px 12px; background: #fff; color: var(--ink); }
     button { cursor: pointer; font-weight: 600; }
     button.primary { background: var(--brand); color: #fff; border-color: var(--brand); }
-    button.primary:hover { background: var(--brand-dark); }
-    button.danger { background: #fee2e2; color: var(--bad); border-color: #fecaca; }
     button.ghost { background: rgba(255,255,255,.15); color: #fff; border-color: rgba(255,255,255,.35); }
-    main {
-      max-width: 1180px;
-      margin: 16px auto 40px;
-      padding: 0 14px;
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(330px, 1fr));
-      gap: 14px;
-    }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--line);
-      border-radius: 12px;
-      padding: 14px;
-      box-shadow: 0 1px 3px rgba(0,0,0,.04);
-    }
-    .card h2 {
-      margin: 0 0 10px;
-      font-size: .98rem;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .badge {
-      font-size: .75rem;
-      padding: 3px 8px;
-      border-radius: 999px;
-      background: #e6f4f1;
-      color: var(--brand-dark);
-      font-weight: 700;
-    }
-    .diag {
-      background: #0f172a;
-      color: #e2e8f0;
-      border-radius: 10px;
-      padding: 10px;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: .76rem;
-      margin-bottom: 10px;
-    }
-    .diag-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      margin-bottom: 6px;
-    }
-    .diag-box {
-      background: rgba(255,255,255,.08);
-      padding: 6px;
-      border-radius: 6px;
-    }
-    .readout {
-      text-align: center;
-      padding: 10px 6px;
-      border: 1px solid var(--line);
-      border-radius: 10px;
-      background: #f8fafc;
-      margin: 10px 0;
-    }
+    main { max-width: 1180px; margin: 16px auto 40px; padding: 0 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; }
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+    .card h2 { margin: 0 0 10px; font-size: .98rem; display: flex; justify-content: space-between; align-items: center; }
+    .badge { font-size: .75rem; padding: 3px 8px; border-radius: 999px; background: #e6f4f1; color: var(--brand-dark); font-weight: 700; }
+    .diag { background: #0f172a; color: #e2e8f0; border-radius: 10px; padding: 10px; font-family: ui-monospace, monospace; font-size: .75rem; margin-bottom: 10px; }
+    .diag-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 6px; }
+    .diag-box { background: rgba(255,255,255,.08); padding: 6px; border-radius: 6px; }
+    .readout { text-align: center; padding: 10px 6px; border: 1px solid var(--line); border-radius: 10px; background: #f8fafc; margin: 10px 0; }
     .deg { font-size: 2.3rem; font-weight: 800; line-height: 1.1; }
     .controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
     .full { grid-column: 1 / -1; }
@@ -124,23 +36,15 @@
     .kpi-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
     .kpi { border: 1px solid var(--line); border-radius: 8px; padding: 8px; text-align: center; }
     .kpi strong { display: block; font-size: 1.15rem; }
-    .kpi span { font-size: .74rem; color: var(--muted); }
     .viz-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     svg { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 8px; background: #fcfdfd; }
-    .table-wrap { max-height: 360px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
+    .table-wrap { max-height: 340px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; }
     table { width: 100%; border-collapse: collapse; font-size: .82rem; }
     th, td { padding: 6px 8px; border-bottom: 1px solid var(--line); text-align: left; }
     th { position: sticky; top: 0; background: #f1f5f9; }
     td input { width: 74px; padding: 4px 6px; }
-    .ok { color: var(--ok); font-weight: 700; }
-    .warn { color: var(--warn); font-weight: 700; }
-    .bad { color: var(--bad); font-weight: 700; }
+    .ok { color: var(--ok); font-weight: 700; } .warn { color: var(--warn); font-weight: 700; } .bad { color: var(--bad); font-weight: 700; }
     .note { font-size: .78rem; color: var(--muted); margin-top: 6px; }
-    @media print {
-      header, .no-print { display: none !important; }
-      main { grid-template-columns: 1fr; margin: 0; }
-      .card { break-inside: avoid; box-shadow: none; }
-    }
   </style>
 </head>
 <body>
@@ -148,9 +52,9 @@
     <div class="wrap">
       <div>
         <h1>FISIOTERAPI.KRI — Scoliometer Sweep C7–L5</h1>
-        <p>Pengukuran ATR real-time / sweep &amp; visualisasi kurva skematik (skrining &amp; pemantauan)</p>
+        <p>Landscape-ready sensor fallback + visualisasi kurva &amp; rotasi skematik</p>
       </div>
-      <div class="btn-row no-print">
+      <div class="btn-row">
         <button class="ghost" type="button" onclick="loadSampleS()">Contoh Kurva S</button>
         <button class="ghost" type="button" onclick="window.print()">Cetak / PDF</button>
       </div>
@@ -169,7 +73,7 @@
         <div>raw: <span id="dRaw">ax=0.00 ay=0.00 az=0.00 β=0.0 γ=0.0</span> | <span id="dRate">0 Hz</span></div>
       </div>
 
-      <div class="controls no-print">
+      <div class="controls">
         <button class="primary" type="button" onclick="enableSensors()">Aktifkan Sensor HP</button>
         <button type="button" onclick="tareZero()">Kalibrasi 0° (Tare)</button>
         <div>
@@ -180,16 +84,18 @@
           </select>
         </div>
         <div>
-          <label for="axisSelect">Orientasi HP di Punggung</label>
+          <label for="axisSelect">Sumber Sudut</label>
           <select id="axisSelect">
-            <option value="x">Portrait / Roll X (Tepi Bawah)</option>
-            <option value="y">Landscape / Pitch Y (Sisi Panjang)</option>
-            <option value="z">Flat / Horizontal Z</option>
+            <option value="auto">Auto (Ikuti Rotasi Layar)</option>
+            <option value="x">Roll X (Portrait)</option>
+            <option value="y">Pitch Y (Landscape)</option>
+            <option value="beta">Orientation Beta</option>
+            <option value="gamma">Orientation Gamma</option>
           </select>
         </div>
         <div class="full" id="simWrap" style="display:none;">
           <label for="simSlider">Slider Simulasi ATR (°): <strong id="simVal">0.0°</strong></label>
-          <input id="simSlider" type="range" min="-25" max="25" step="0.5" value="0" style="width:100%;" oninput="onSimInput(this.value)" />
+          <input id="simSlider" type="range" min="-30" max="30" step="0.5" value="0" style="width:100%;" oninput="onSimInput(this.value)" />
         </div>
         <div>
           <label for="smoothRange">Smoothing: <span id="smoothVal">0.25</span></label>
@@ -207,7 +113,7 @@
       </div>
 
       <h2 style="margin-top:14px;">2. Sweep C7 → L5 (18 Ruas) <span class="badge" id="sweepRuas">C7</span></h2>
-      <div class="controls no-print">
+      <div class="controls">
         <div>
           <label for="sweepSec">Durasi Auto-Sweep</label>
           <select id="sweepSec">
@@ -221,7 +127,6 @@
         </div>
         <button class="full" type="button" onclick="recordCurrentLevel()">Rekam Ruas Aktif &amp; Lanjut</button>
       </div>
-      <p class="note">Letakkan HP di C7, tekan Mulai Auto-Sweep (atau rekam manual per ruas), lalu geser perlahan ke L5.</p>
     </section>
 
     <section class="card">
@@ -245,13 +150,220 @@
     </section>
 
     <section class="card" style="grid-column: 1 / -1;">
-      <h2>4. Data Pasien &amp; Riwayat Lokal</h2>
-      <div class="controls no-print" style="grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));">
-        <div><label>Kode / Inisial Pasien</label><input id="pCode" placeholder="Contoh: A.P." /></div>
-        <div><label>Usia</label><input id="pAge" type="number" min="4" max="99" value="14" /></div>
-        <div><label>Tanggal</label><input id="pDate" type="date" /></div>
-        <div><label>Pemeriksa</label><input id="pClin" value="Ihsanul Pikri, S.Kes., Ftr." /></div>
-        <div style="display:flex;align-items:flex-end;gap:6px;">
-          <button class="primary" type="button" onclick="saveSession()">Simpan</button>
-          <button type="button" onclick="exportCSV()">CSV</button>
-          <button class="danger" type="button" onclick
+      <h2>4. Tabel ATR per Ruas (C7–L5)</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Ruas</th><th>Regio</th><th>ATR (°)</th><th>Arah</th><th>Skrining</th></tr></thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const LEVELS = [
+      ['C7','Servikal'],['T1','Torakal'],['T2','Torakal'],['T3','Torakal'],['T4','Torakal'],
+      ['T5','Torakal'],['T6','Torakal'],['T7','Torakal'],['T8','Torakal'],['T9','Torakal'],
+      ['T10','Torakal'],['T11','Torakal'],['T12','Torakal'],['L1','Lumbal'],['L2','Lumbal'],
+      ['L3','Lumbal'],['L4','Lumbal'],['L5','Lumbal']
+    ];
+    let values = Array(LEVELS.length).fill(0);
+    let activeIdx = 0, selectedAxialIdx = 7;
+    let filteredAngle = 0, rawAngle = 0, tareOffset = 0, invertSign = false;
+    let motionCount = 0, orientCount = 0, lastRateTs = performance.now(), rateFrames = 0;
+    let sweepTimer = null, sweepStart = 0, listenersBound = false;
+    let lastG = { x: 0, y: 0, z: 0 }, lastO = { beta: 0, gamma: 0 };
+
+    function category(deg) {
+      const a = Math.abs(deg);
+      if (a >= 7) return ['Rujukan / Evaluasi', 'bad'];
+      if (a >= 5) return ['Batas Skrining', 'warn'];
+      return ['Normal', 'ok'];
+    }
+    function directionText(deg) {
+      if (Math.abs(deg) < 0.5) return 'Netral';
+      return deg > 0 ? 'Kanan (+)' : 'Kiri (-)';
+    }
+    function updateReadout(deg) {
+      const [cat, cls] = category(deg);
+      liveDeg.textContent = `${deg >= 0 ? '+' : ''}${deg.toFixed(1)}°`;
+      liveDir.innerHTML = `<span class="${cls}">${directionText(deg)} • ${cat}</span>`;
+    }
+    function getScreenAngle() {
+      const ang = screen.orientation?.angle ?? window.orientation ?? 0;
+      return ((ang % 360) + 360) % 360;
+    }
+    function computeAccelAngle(x, y, z) {
+      const rad2deg = 180 / Math.PI;
+      const mode = axisSelect.value;
+      if (mode === 'x') return Math.atan2(x, Math.sqrt(y * y + z * z)) * rad2deg;
+      if (mode === 'y') return Math.atan2(y, Math.sqrt(x * x + z * z)) * rad2deg;
+      const ang = getScreenAngle();
+      if (ang === 90 || ang === 270) return Math.atan2(y, Math.sqrt(x * x + z * z)) * rad2deg;
+      return Math.atan2(x, Math.sqrt(y * y + z * z)) * rad2deg;
+    }
+    function pushAngle(deg) {
+      rawAngle = deg * (invertSign ? -1 : 1);
+      const alpha = parseFloat(smoothRange.value) || 0.25;
+      filteredAngle = filteredAngle + alpha * (rawAngle - filteredAngle);
+      const tared = filteredAngle - tareOffset;
+      updateReadout(tared);
+      drawAxial(tared);
+      rateFrames++;
+      const now = performance.now();
+      if (now - lastRateTs >= 1000) { dRate.textContent = `${rateFrames} Hz`; rateFrames = 0; lastRateTs = now; }
+    }
+    function tareZero() { tareOffset = filteredAngle; updateReadout(0); }
+    function resetTare() { tareOffset = 0; filteredAngle = rawAngle; updateReadout(filteredAngle); }
+    function toggleInvert() { invertSign = !invertSign; invLabel.textContent = invertSign ? 'ON' : 'OFF'; }
+    function setMode() {
+      const isSim = modeSelect.value === 'sim';
+      simWrap.style.display = isSim ? 'block' : 'none';
+      if (isSim) onSimInput(simSlider.value);
+    }
+    function onSimInput(val) {
+      const num = parseFloat(val) || 0;
+      simVal.textContent = `${num >= 0 ? '+' : ''}${num.toFixed(1)}°`;
+      filteredAngle = num; tareOffset = 0;
+      updateReadout(num); drawAxial(num);
+    }
+
+    function bindEventSensors() {
+      if (listenersBound) return;
+      listenersBound = true;
+      window.addEventListener('devicemotion', (e) => {
+        const g = e.accelerationIncludingGravity;
+        if (!g || (g.x == null && g.y == null && g.z == null)) return;
+        lastG = { x: g.x || 0, y: g.y || 0, z: g.z || 0 };
+        motionCount++; dMotion.textContent = motionCount;
+        sensorStatus.textContent = 'Aktif (Motion)';
+        dRaw.textContent = `ax=${lastG.x.toFixed(2)} ay=${lastG.y.toFixed(2)} az=${lastG.z.toFixed(2)} β=${lastO.beta.toFixed(1)} γ=${lastO.gamma.toFixed(1)}`;
+        if (modeSelect.value === 'sensor' && axisSelect.value !== 'beta' && axisSelect.value !== 'gamma') {
+          pushAngle(computeAccelAngle(lastG.x, lastG.y, lastG.z));
+        }
+      }, { passive: true });
+
+      window.addEventListener('deviceorientation', (e) => {
+        if (e.beta == null && e.gamma == null) return;
+        lastO = { beta: e.beta || 0, gamma: e.gamma || 0 };
+        orientCount++; dOrient.textContent = orientCount;
+        if (motionCount === 0) sensorStatus.textContent = 'Aktif (Orient)';
+        dRaw.textContent = `ax=${lastG.x.toFixed(2)} ay=${lastG.y.toFixed(2)} az=${lastG.z.toFixed(2)} β=${lastO.beta.toFixed(1)} γ=${lastO.gamma.toFixed(1)}`;
+        if (modeSelect.value === 'sensor' && (motionCount === 0 || axisSelect.value === 'beta' || axisSelect.value === 'gamma')) {
+          const deg = axisSelect.value === 'beta' ? lastO.beta : lastO.gamma;
+          pushAngle(deg);
+        }
+      }, { passive: true });
+    }
+
+    async function enableSensors() {
+      modeSelect.value = 'sensor'; setMode();
+      sensorStatus.textContent = 'Meminta izin...';
+      try {
+        if (typeof DeviceMotionEvent?.requestPermission === 'function') await DeviceMotionEvent.requestPermission();
+      } catch (_) {}
+      try {
+        if (typeof DeviceOrientationEvent?.requestPermission === 'function') await DeviceOrientationEvent.requestPermission();
+      } catch (_) {}
+      bindEventSensors();
+
+      if ('GravitySensor' in window) {
+        try {
+          const gs = new GravitySensor({ frequency: 30 });
+          gs.addEventListener('reading', () => {
+            lastG = { x: gs.x || 0, y: gs.y || 0, z: gs.z || 0 };
+            dGeneric.textContent = 'OK';
+            sensorStatus.textContent = 'Aktif (Generic)';
+            dRaw.textContent = `ax=${lastG.x.toFixed(2)} ay=${lastG.y.toFixed(2)} az=${lastG.z.toFixed(2)}`;
+            if (modeSelect.value === 'sensor' && axisSelect.value !== 'beta' && axisSelect.value !== 'gamma') {
+              pushAngle(computeAccelAngle(lastG.x, lastG.y, lastG.z));
+            }
+          });
+          gs.addEventListener('error', (e) => { dGeneric.textContent = e.error?.name || 'Err'; });
+          gs.start();
+        } catch (err) { dGeneric.textContent = err?.name || 'Err'; }
+      } else { dGeneric.textContent = 'N/A'; }
+    }
+
+    function recordCurrentLevel() {
+      values[activeIdx] = Number((filteredAngle - tareOffset).toFixed(1));
+      selectedAxialIdx = activeIdx;
+      activeIdx = (activeIdx + 1) % LEVELS.length;
+      sweepRuas.textContent = LEVELS[activeIdx][0];
+      renderAll();
+    }
+    function toggleSweep() {
+      if (sweepTimer) { clearInterval(sweepTimer); sweepTimer = null; sweepBtn.textContent = 'Mulai Auto-Sweep'; return; }
+      const dur = (parseInt(sweepSec.value, 10) || 12) * 1000;
+      sweepStart = performance.now(); sweepBtn.textContent = 'Hentikan Sweep';
+      sweepTimer = setInterval(() => {
+        const p = Math.min(1, (performance.now() - sweepStart) / dur);
+        const idx = Math.min(LEVELS.length - 1, Math.floor(p * LEVELS.length));
+        activeIdx = selectedAxialIdx = idx;
+        sweepRuas.textContent = LEVELS[idx][0];
+        values[idx] = Number((filteredAngle - tareOffset).toFixed(1));
+        renderAll();
+        if (p >= 1) toggleSweep();
+      }, 120);
+    }
+    function loadSampleS() {
+      values = [0.5,1,2,4,6.5,8.5,9.5,8,4.5,0.5,-2,-4,-6,-7.5,-7,-4.5,-2,-0.5];
+      selectedAxialIdx = 6; renderAll();
+    }
+    function renderTable() {
+      tableBody.innerHTML = LEVELS.map(([code, region], i) => {
+        const v = values[i], [cat, cls] = category(v);
+        return `<tr onclick="selectedAxialIdx=${i};drawAxial(values[${i}]);" style="cursor:pointer;">
+          <td><strong>${code}</strong></td><td>${region}</td>
+          <td><input type="number" step="0.5" min="-35" max="35" value="${v}" onchange="values[${i}]=parseFloat(this.value)||0;renderAll();" /></td>
+          <td>${directionText(v)}</td><td class="${cls}">${cat}</td>
+        </tr>`;
+      }).join('');
+    }
+    function drawAxial(deg) {
+      const rot = Math.max(-35, Math.min(35, deg * 2));
+      svgAxial.innerHTML = `
+        <line x1="20" y1="115" x2="200" y2="115" stroke="#cbd5e1" />
+        <g transform="translate(110,82) rotate(${rot})">
+          <path d="M -68 10 Q 0 -32 68 10" fill="none" stroke="#0f766e" stroke-width="5" stroke-linecap="round" />
+          <circle cx="0" cy="-12" r="7" fill="#134e4a" />
+        </g>
+        <text x="110" y="142" text-anchor="middle" font-size="11" fill="#334155">${LEVELS[selectedAxialIdx][0]} • ${deg >= 0 ? '+' : ''}${deg.toFixed(1)}°</text>
+      `;
+    }
+    function renderVisuals() {
+      const peak = Math.max(...values.map(v => Math.abs(v)));
+      kpiPeak.textContent = `${peak.toFixed(1)}°`;
+      const [bCat, bCls] = category(peak);
+      bunnellBadge.textContent = bCat; bunnellBadge.className = `badge ${bCls}`;
+
+      let thorMax = { code: '-', val: 0 }, lumbMax = { code: '-', val: 0 };
+      values.forEach((v, i) => {
+        const [code, reg] = LEVELS[i];
+        if (reg === 'Torakal' && Math.abs(v) >= Math.abs(thorMax.val)) thorMax = { code, val: v };
+        if (reg === 'Lumbal' && Math.abs(v) >= Math.abs(lumbMax.val)) lumbMax = { code, val: v };
+      });
+      kpiThor.textContent = thorMax.val ? `${thorMax.code} (${thorMax.val > 0 ? '+' : ''}${thorMax.val}°)` : '-';
+      kpiLumb.textContent = lumbMax.val ? `${lumbMax.code} (${lumbMax.val > 0 ? '+' : ''}${lumbMax.val}°)` : '-';
+
+      const pts = values.map((v, i) => [110 + Math.max(-65, Math.min(65, v * 5.5)), 22 + i * 19]);
+      svgCoronal.innerHTML = `
+        <line x1="110" y1="10" x2="110" y2="370" stroke="#cbd5e1" stroke-dasharray="4 4" />
+        <path d="${pts.map((p, i) => `${i === 0 ? 'M' : 'L'} ${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(' ')}" fill="none" stroke="#0f766e" stroke-width="4" stroke-linecap="round" />
+        ${pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="${i === selectedAxialIdx ? 6 : 3.5}" fill="${Math.abs(values[i]) >= 7 ? '#b91c1c' : Math.abs(values[i]) >= 5 ? '#b45309' : '#0f766e'}" /><text x="8" y="${p[1] + 3}" font-size="9" fill="#475569">${LEVELS[i][0]}</text>`).join('')}
+      `;
+      svgProfile.innerHTML = `
+        <line x1="110" y1="6" x2="110" y2="214" stroke="#94a3b8" />
+        ${values.map((v, i) => {
+          const y = 12 + i * 11.2, w = Math.min(85, Math.abs(v) * 6), x = v >= 0 ? 110 : 110 - w;
+          const fill = Math.abs(v) >= 7 ? '#dc2626' : Math.abs(v) >= 5 ? '#d97706' : '#0d9488';
+          return `<rect x="${x}" y="${y}" width="${w}" height="7" rx="2" fill="${fill}" />`;
+        }).join('')}
+      `;
+      drawAxial(values[selectedAxialIdx] || 0);
+    }
+    function renderAll() { renderTable(); renderVisuals(); }
+    renderAll();
+  </script>
+</body>
+</html>
